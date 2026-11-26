@@ -38,6 +38,28 @@ class AuthInterceptorTest {
         assertEquals("/perfil", response.getRedirectedUrl());
     }
 
+    @Test
+    void usuarioComumNaoPodeAcessarGerenciamentoLegadoDeCooperativas() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRequestURI("/cooperativas/salvar");
+        request.setAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE, "/cooperativas/salvar");
+        request.setSession(session(false));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        assertFalse(interceptor.preHandle(request, response, new Object()));
+        assertEquals("/perfil", response.getRedirectedUrl());
+    }
+
+    @Test
+    void administradorPodeAcessarGerenciamentoLegadoDeCooperativas() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRequestURI("/cooperativas");
+        request.setAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE, "/cooperativas");
+        request.setSession(session(true));
+
+        assertTrue(interceptor.preHandle(request, new MockHttpServletResponse(), new Object()));
+    }
+
     private HttpSession session(boolean admin) {
         MockHttpSession session = new MockHttpSession();
         session.setAttribute("uid", "firebase-uid");

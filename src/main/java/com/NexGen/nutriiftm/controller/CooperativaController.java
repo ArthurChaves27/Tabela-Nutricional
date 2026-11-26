@@ -1,5 +1,8 @@
 package com.NexGen.nutriiftm.controller;
 
+import com.NexGen.nutriiftm.config.CsrfTokenService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -17,8 +20,8 @@ import lombok.RequiredArgsConstructor;
  *   Adicionados:
  *     GET  /cooperativas/inserir  → formulário de inserção
  *     POST /cooperativas/salvar   → salva (insert ou update)
- *   A rota /cooperativas/deletar/{id} mantida mas renomeada internamente para
- *   seguir convenção REST (GET para ação destrutiva é aceitável aqui por simplicidade).
+ *   As rotas legadas de gerenciamento são restritas a administradores e usam
+ *   POST com proteção CSRF para operações que alteram dados.
  */
 @Controller
 @RequestMapping("/cooperativas")
@@ -26,23 +29,27 @@ import lombok.RequiredArgsConstructor;
 public class CooperativaController {
 
     private final CooperativaService service;
+    private final CsrfTokenService csrfTokenService;
 
     @GetMapping
-    public String listar(Model model) {
+    public String listar(HttpServletRequest request, Model model) {
         model.addAttribute("cooperativas", service.listarTodos());
+        adicionarTokenCsrf(request, model);
         return "cooperativas";
     }
 
     /** Formulário de inserção de nova cooperativa. */
     @GetMapping("/inserir")
-    public String formInserir(Model model) {
+    public String formInserir(HttpServletRequest request, Model model) {
         model.addAttribute("cooperativa", new Cooperativa());
+        adicionarTokenCsrf(request, model);
         return "inserirCooperativa";
     }
 
     @GetMapping("/alterar/{id}")
-    public String formAlterar(@PathVariable Long id, Model model) {
+    public String formAlterar(@PathVariable Long id, HttpServletRequest request, Model model) {
         model.addAttribute("cooperativa", service.buscarPorId(id));
+        adicionarTokenCsrf(request, model);
         return "alterarCooperativa";
     }
 
@@ -53,7 +60,7 @@ public class CooperativaController {
         return "redirect:/cooperativas";
     }
 
-    @GetMapping("/deletar/{id}")
+    @PostMapping("/deletar/{id}")
     public String deletar(@PathVariable Long id, RedirectAttributes redirectAttributes) {
         try {
             service.deletar(id);
@@ -67,5 +74,13 @@ public class CooperativaController {
                     + "cadastros antes de excluir a cooperativa.");
         }
         return "redirect:/cooperativas";
+    }
+
+    private void adicionarTokenCsrf(HttpServletRequest request, Model model) {
+        HttpSession session = request.getSession(false);
+        if (session == null) {
+            throw new IllegalStateException("A sessão autenticada deveria estar disponível no gerenciamento de cooperativas.");
+        }
+        model.addAttribute("csrfToken", csrfTokenService.tokenFor(session));
     }
 }

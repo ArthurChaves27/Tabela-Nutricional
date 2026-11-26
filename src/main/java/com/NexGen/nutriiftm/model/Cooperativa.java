@@ -36,9 +36,14 @@ public class Cooperativa {
     private String cooCNPJ;
     private String cooEndereco;
     private String cooCidade;
+    private String cooTelefone;
 
     @OneToMany(mappedBy = "cooperativa", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Fabricante> fabricantes = new ArrayList<>();
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cooDonoCodigo")
+    private Usuario dono;
     /*
     public ArrayList<Cooperativa> montarCooperativa(){
         ArrayList<Cooperativa> res = new ArrayList<>();

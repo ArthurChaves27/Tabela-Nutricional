@@ -20,6 +20,7 @@
     <form th:action="@{/cooperativas/salvar}" th:object="${cooperativa}" method="post"
           class="needs-validation" novalidate>
 
+        <input type="hidden" name="_csrf" th:value="${csrfToken}">
         <input type="hidden" th:field="*{cooCodigo}">
 
         <div class="mb-3">

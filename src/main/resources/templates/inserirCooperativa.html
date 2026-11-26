@@ -18,6 +18,7 @@
     <h1>Cadastro de Cooperativa</h1>
 
     <form th:action="@{/cooperativas/salvar}" method="post" class="needs-validation" novalidate>
+        <input type="hidden" name="_csrf" th:value="${csrfToken}">
 
         <div class="mb-3">
             <label class="form-label">Nome da Cooperativa *</label>
