@@ -35,6 +35,12 @@
       text-decoration: none;
       flex-shrink: 0;
     }
+    .nutri-nav .nav-logo img {
+      display: block;
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+    }
     .nutri-nav .nav-logo-text {
       font-family: 'Quicksand', sans-serif;
       font-weight: 600;
@@ -247,7 +253,7 @@
 
     <!-- ── LOGO ── -->
     <a th:href="@{/}" class="nav-logo">
-      <img width="70" height="70" viewBox="0 0 70 70" fill="none" src="/images/logo.png"/>
+      <img th:src="@{/images/logo.png}" src="/images/logo.png" alt="IFTM Nutri"/>
       <span class="nav-logo-text">IFTM Nutri</span>
     </a>
 

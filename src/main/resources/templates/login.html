@@ -420,9 +420,7 @@
           headers: { "Authorization": "Bearer " + token }
         });
         if (resp.ok) {
-          window.location.href = resp.headers.get("X-Admin") === "true"
-            ? "/admin/dashboard"
-            : "/perfil";
+          window.location.href = "/";
         } else {
           alert("Falha ao autenticar no servidor.");
         }

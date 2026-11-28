@@ -2,7 +2,10 @@ package com.NexGen.nutriiftm.controller;
 
 import com.NexGen.nutriiftm.config.FirebaseWebConfig.FirebaseWeb;
 import com.NexGen.nutriiftm.config.CsrfTokenService;
+import com.NexGen.nutriiftm.model.Cooperativa;
+import com.NexGen.nutriiftm.model.Notificacao;
 import com.NexGen.nutriiftm.model.Usuario;
+import com.NexGen.nutriiftm.repository.NotificacaoRepository;
 import com.NexGen.nutriiftm.repository.UsuarioRepository;
 import com.NexGen.nutriiftm.service.TabelaNutricionalService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -39,8 +42,11 @@ public class PerfilController {
 
     private static final DateTimeFormatter DATA_MEMBRO_FORMAT =
             DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter DATA_NOTIFICACAO_FORMAT =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm");
 
     private final UsuarioRepository usuarioRepository;
+    private final NotificacaoRepository notificacaoRepository;
     private final TabelaNutricionalService tabelaNutricionalService;
     private final FirebaseWeb firebaseWeb;
     private final CsrfTokenService csrfTokenService;
@@ -130,10 +136,15 @@ public class PerfilController {
 
     @PostMapping("/perfil/seguir/{id}")
     @Transactional
-    public String seguir(@PathVariable Long id, HttpServletRequest request) {
+    public String seguir(
+            @PathVariable Long id,
+            HttpServletRequest request) {
         Usuario usuario = usuarioDaSessao(request);
         Usuario seguido = usuarioRepository.findById(id).orElse(null);
-        if (usuario == null || seguido == null || usuario.getUsuCodigo().equals(id)) {
+        if (usuario == null) {
+            return "redirect:/login";
+        }
+        if (seguido == null || usuario.getUsuCodigo().equals(id)) {
             return "redirect:/perfil";
         }
 
@@ -142,6 +153,13 @@ public class PerfilController {
         if (!jaSegue) {
             usuario.getSeguindo().add(seguido);
             usuarioRepository.save(usuario);
+
+            Notificacao notificacao = new Notificacao();
+            notificacao.setDestinatario(seguido);
+            notificacao.setRemetente(usuario);
+            notificacao.setTipo(Notificacao.Tipo.NOVO_SEGUIDOR);
+            notificacao.setLida(false);
+            notificacaoRepository.save(notificacao);
         }
         return "redirect:/perfil";
     }
@@ -156,6 +174,63 @@ public class PerfilController {
         usuario.getSeguindo().removeIf(pessoa -> pessoa.getUsuCodigo().equals(id));
         usuarioRepository.save(usuario);
         return "redirect:/perfil";
+    }
+
+    @PostMapping("/perfil/notificacoes/marcar-lidas")
+    @Transactional
+    public String marcarNotificacoesComoLidas(HttpServletRequest request) {
+        Usuario usuario = usuarioDaSessao(request);
+        if (usuario == null) {
+            return "redirect:/login";
+        }
+        List<Notificacao> naoLidas =
+                notificacaoRepository.findAllByDestinatarioUsuCodigoAndLidaFalse(usuario.getUsuCodigo());
+        naoLidas.forEach(notificacao -> notificacao.setLida(true));
+        notificacaoRepository.saveAll(naoLidas);
+        return "redirect:/perfil?aba=notificacoes";
+    }
+
+    @PostMapping("/perfil/notificacoes/{id}/responder")
+    @Transactional
+    public String responderConvite(
+            @PathVariable Long id,
+            @RequestParam String resposta,
+            HttpServletRequest request,
+            RedirectAttributes redirectAttributes) {
+        Usuario usuario = usuarioDaSessao(request);
+        if (usuario == null) {
+            return "redirect:/login";
+        }
+
+        Notificacao notificacao = notificacaoRepository
+                .findByNotCodigoAndDestinatarioUsuCodigo(id, usuario.getUsuCodigo())
+                .orElse(null);
+        if (notificacao == null
+                || notificacao.getTipo() != Notificacao.Tipo.CONVITE_COOPERATIVA
+                || notificacao.getStatusConvite() != Notificacao.StatusConvite.PENDENTE) {
+            redirectAttributes.addFlashAttribute("erroNotificacao", "Este convite não está mais disponível.");
+            return "redirect:/perfil?aba=notificacoes";
+        }
+
+        if ("aceitar".equals(resposta)) {
+            Cooperativa cooperativa = notificacao.getCooperativa();
+            if (cooperativa == null) {
+                redirectAttributes.addFlashAttribute("erroNotificacao", "A cooperativa deste convite não está disponível.");
+                return "redirect:/perfil?aba=notificacoes";
+            }
+            cooperativa.getMembros().add(usuario);
+            notificacao.setStatusConvite(Notificacao.StatusConvite.ACEITO);
+            notificacao.setLida(true);
+            return "redirect:/minhas-cooperativas/" + cooperativa.getCooCodigo();
+        }
+        if ("recusar".equals(resposta)) {
+            notificacao.setStatusConvite(Notificacao.StatusConvite.RECUSADO);
+            notificacao.setLida(true);
+            return "redirect:/perfil?aba=notificacoes";
+        }
+
+        redirectAttributes.addFlashAttribute("erroNotificacao", "Resposta de convite inválida.");
+        return "redirect:/perfil?aba=notificacoes";
     }
 
     private void preencherPerfil(
@@ -185,6 +260,21 @@ public class PerfilController {
                 : Page.empty();
         model.addAttribute("pessoasParaSeguir", pessoasPage.getContent());
         model.addAttribute("paginaPessoas", pessoasPage);
+        List<Notificacao> notificacoes = proprioPerfil
+                ? notificacaoRepository.findTop100ByDestinatarioUsuCodigoOrderByCriadaEmDesc(
+                        usuarioPerfil.getUsuCodigo())
+                : List.of();
+        model.addAttribute("notificacoes", notificacoes.stream()
+                .map(notificacao -> new NotificacaoResumo(
+                        notificacao,
+                        mensagemNotificacao(notificacao),
+                        notificacao.getCriadaEm() == null
+                                ? ""
+                                : notificacao.getCriadaEm().format(DATA_NOTIFICACAO_FORMAT)))
+                .toList());
+        model.addAttribute("notificacoesNaoLidas", proprioPerfil
+                ? notificacaoRepository.countByDestinatarioUsuCodigoAndLidaFalse(usuarioPerfil.getUsuCodigo())
+                : 0L);
         model.addAttribute("totalRotulos", rotulos.size());
         model.addAttribute("totalSeguindo", usuarioPerfil.getSeguindo().size());
         model.addAttribute("totalSeguidores", usuarioPerfil.getSeguidores().size());
@@ -197,6 +287,23 @@ public class PerfilController {
             throw new IllegalStateException("A sessão autenticada deveria estar disponível no perfil.");
         }
         model.addAttribute("csrfToken", csrfTokenService.tokenFor(session));
+    }
+
+    private String mensagemNotificacao(Notificacao notificacao) {
+        String nomeRemetente = notificacao.getRemetente().getNome();
+        if (nomeRemetente == null || nomeRemetente.isBlank()) {
+            nomeRemetente = "Uma pessoa";
+        }
+        if (notificacao.getTipo() == Notificacao.Tipo.NOVO_SEGUIDOR) {
+            return nomeRemetente + " começou a seguir você.";
+        }
+        String nomeCooperativa = notificacao.getCooperativa() == null
+                ? "uma cooperativa"
+                : notificacao.getCooperativa().getCooNome();
+        return nomeRemetente + " convidou você para " + nomeCooperativa + ".";
+    }
+
+    public record NotificacaoResumo(Notificacao notificacao, String mensagem, String dataFormatada) {
     }
 
     private Usuario usuarioDaSessao(HttpServletRequest request) {

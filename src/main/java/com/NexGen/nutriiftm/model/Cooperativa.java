@@ -5,7 +5,9 @@
  */
 package com.NexGen.nutriiftm.model;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -38,12 +40,23 @@ public class Cooperativa {
     private String cooCidade;
     private String cooTelefone;
 
+    @Column(length = 500)
+    private String cooFotoUrl;
+
     @OneToMany(mappedBy = "cooperativa", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Fabricante> fabricantes = new ArrayList<>();
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "cooDonoCodigo")
     private Usuario dono;
+
+    @ManyToMany
+    @JoinTable(
+            name = "cooperativa_membro",
+            joinColumns = @JoinColumn(name = "coo_codigo"),
+            inverseJoinColumns = @JoinColumn(name = "usu_codigo")
+    )
+    private Set<Usuario> membros = new HashSet<>();
     /*
     public ArrayList<Cooperativa> montarCooperativa(){
         ArrayList<Cooperativa> res = new ArrayList<>();
