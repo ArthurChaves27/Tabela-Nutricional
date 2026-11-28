@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Minhas cooperativas | IFTM Nutri</title>
+    <link rel="stylesheet" th:href="@{/css/cooperativa.css}">
+</head>
+<body class="cooperativa-layout">
+<div th:replace="~{menu :: menu}"></div>
+
+<main class="coops-page">
+    <section class="coops-hero" aria-labelledby="coops-title">
+        <div class="coops-hero-copy">
+            <h1 id="coops-title">Minhas Cooperativas</h1>
+        </div>
+        <div class="coops-hero-grass" aria-hidden="true">
+            <img th:src="@{/images/cooperativa-grass.png}" alt="">
+        </div>
+        <div class="coops-hero-farmers" aria-hidden="true">
+            <img th:src="@{/images/cooperativa-farmers.png}" alt="">
+        </div>
+    </section>
+
+    <section class="coops-content" aria-labelledby="lista-titulo">
+        <div class="coops-section-heading">
+            <h2 id="lista-titulo">Cooperativas</h2>
+            <a class="coops-primary-button" th:href="@{/minhas-cooperativas/nova}">
+                Criar Cooperativa <span aria-hidden="true">+</span>
+            </a>
+        </div>
+
+        <div th:if="${sucesso}" class="coops-alert coops-alert-success" role="status" th:text="${sucesso}"></div>
+        <div th:if="${erro}" class="coops-alert coops-alert-error" role="alert" th:text="${erro}"></div>
+
+        <div class="coops-list">
+            <article class="coops-card" th:each="cooperativa : ${cooperativas}">
+                <img class="coops-card-photo"
+                     th:src="${cooperativa.cooFotoUrl} ?: @{/images/plant.svg}"
+                     th:alt="'Foto da cooperativa ' + ${cooperativa.cooNome}">
+                <div class="coops-card-info">
+                    <h3 th:text="${cooperativa.cooNome}">Nome da cooperativa</h3>
+                    <p th:text="${cooperativa.cooCidade}">Cidade da cooperativa</p>
+                </div>
+                <a class="coops-access-button"
+                   th:href="@{/minhas-cooperativas/{id}(id=${cooperativa.cooCodigo})}">
+                    Acessar cooperativa <span aria-hidden="true">→</span>
+                </a>
+            </article>
+        </div>
+        <p th:if="${#lists.isEmpty(cooperativas)}" class="coops-empty">
+            Você ainda não criou uma cooperativa.
+        </p>
+    </section>
+</main>
+
+<footer><div th:replace="~{rodape :: rodape}"></div></footer>
+</body>
+</html>

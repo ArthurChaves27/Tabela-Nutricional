@@ -320,7 +320,7 @@
 
         <h1 class="nutri-login-title">Entrar na Conta</h1>
 
-        <form th:action="@{/login}" method="post">
+        <form id="login-form" th:action="@{/login}" method="post" onsubmit="return false;">
 
           <div class="nutri-login-field-group">
             <label for="email" class="nutri-login-label">Email</label>
@@ -387,8 +387,9 @@
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
+    const loginForm = document.getElementById("login-form");
 
-    document.querySelector("form").addEventListener("submit", async (e) => {
+    loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const email = document.getElementById("email").value;
       const senha = document.getElementById("senha").value;
@@ -402,23 +403,29 @@
     });
 
     document.querySelector(".gsi-material-button").addEventListener("click", async () => {
-      const provider = new GoogleAuthProvider();
-      const cred = await signInWithPopup(auth, provider);
-      const token = await cred.user.getIdToken();
-      await enviarTokenParaBackend(token);
+      try {
+        const provider = new GoogleAuthProvider();
+        const cred = await signInWithPopup(auth, provider);
+        const token = await cred.user.getIdToken();
+        await enviarTokenParaBackend(token);
+      } catch (err) {
+        alert("Erro ao entrar com Google: " + err.message);
+      }
     });
 
     async function enviarTokenParaBackend(token) {
-      const resp = await fetch("/auth/sessao", {
-        method: "POST",
-        headers: { "Authorization": "Bearer " + token }
-      });
-      if (resp.ok) {
-        window.location.href = resp.headers.get("X-Admin") === "true"
-          ? "/admin/dashboard"
-          : "/perfil";
-      } else {
-        alert("Falha ao autenticar no servidor.");
+      try {
+        const resp = await fetch("/auth/sessao", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + token }
+        });
+        if (resp.ok) {
+          window.location.href = "/";
+        } else {
+          alert("Falha ao autenticar no servidor.");
+        }
+      } catch (err) {
+        alert("Não foi possível conectar ao servidor: " + err.message);
       }
     }
   </script>

@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Criar cooperativa | IFTM Nutri</title>
+    <link rel="stylesheet" th:href="@{/css/cooperativa.css}" />
+  </head>
+  <body class="cooperativa-layout">
+    <div th:replace="~{menu :: menu}"></div>
+    <main class="coops-create-page">
+      <aside class="coops-create-image" aria-label="Produtor rural">
+        <a
+          class="coops-create-back"
+          th:href="@{/minhas-cooperativas}"
+          aria-label="Voltar para minhas cooperativas"
+        >
+          <span aria-hidden="true">←</span>
+        </a>
+        <img th:src="@{/images/produtor.png}" alt="" />
+      </aside>
+      <section class="coops-create-content">
+        <div class="coops-form-wrap">
+          <p class="coops-eyebrow">Nova cooperativa</p>
+          <h1 id="create-title">Criar Cooperativa</h1>
+          <p class="coops-form-intro">
+            Informe os dados da cooperativa. Você será o administrador e poderá
+            trocar a foto depois.
+          </p>
+          <form
+            th:action="@{/minhas-cooperativas}"
+            th:data-consulta-url="@{/minhas-cooperativas/consultar-cnpj}"
+            th:object="${form}"
+            method="post"
+          >
+            <input type="hidden" name="_csrf" th:value="${csrfToken}" />
+
+            <div
+              th:if="${#fields.hasGlobalErrors()}"
+              class="coops-alert coops-alert-error"
+              role="alert"
+            >
+              <p
+                class="mb-0"
+                th:each="erro : ${#fields.globalErrors()}"
+                th:text="${erro}"
+              ></p>
+            </div>
+            <div
+              id="consulta-status"
+              class="coops-alert d-none"
+              role="status"
+              aria-live="polite"
+            ></div>
+
+            <div class="coops-form-field">
+              <label for="cnpj">CNPJ <span aria-hidden="true">*</span></label>
+              <div class="coops-cnpj-row">
+                <input
+                  id="cnpj"
+                  type="text"
+                  th:field="*{cooCNPJ}"
+                  maxlength="18"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  placeholder="00.000.000/0001-00"
+                  required
+                  aria-describedby="cnpj-error"
+                />
+                <button
+                  id="consultar-cnpj"
+                  type="button"
+                  class="coops-secondary-button"
+                >
+                  Buscar dados
+                </button>
+              </div>
+              <small
+                >O CNPJ precisa estar ativo e ter natureza jurídica 214-3
+                (Cooperativa).</small
+              >
+              <div
+                id="cnpj-error"
+                class="coops-field-error"
+                th:if="${#fields.hasErrors('cooCNPJ')}"
+                th:errors="*{cooCNPJ}"
+              ></div>
+            </div>
+
+            <div class="coops-form-field">
+              <label for="nome"
+                >Nome da cooperativa <span aria-hidden="true">*</span></label
+              >
+              <input
+                id="nome"
+                type="text"
+                th:field="*{cooNome}"
+                maxlength="255"
+                autocomplete="organization"
+                required
+              />
+              <div
+                class="coops-field-error"
+                th:if="${#fields.hasErrors('cooNome')}"
+                th:errors="*{cooNome}"
+              ></div>
+            </div>
+
+            <div class="coops-form-field">
+              <label for="endereco"
+                >Endereço <span aria-hidden="true">*</span></label
+              >
+              <input
+                id="endereco"
+                type="text"
+                th:field="*{cooEndereco}"
+                maxlength="255"
+                autocomplete="street-address"
+                required
+              />
+              <div
+                class="coops-field-error"
+                th:if="${#fields.hasErrors('cooEndereco')}"
+                th:errors="*{cooEndereco}"
+              ></div>
+            </div>
+
+            <div class="coops-form-field">
+              <label for="cidade"
+                >Cidade/UF <span aria-hidden="true">*</span></label
+              >
+              <input
+                id="cidade"
+                type="text"
+                th:field="*{cooCidade}"
+                maxlength="255"
+                autocomplete="address-level2"
+                required
+              />
+              <div
+                class="coops-field-error"
+                th:if="${#fields.hasErrors('cooCidade')}"
+                th:errors="*{cooCidade}"
+              ></div>
+            </div>
+
+            <div class="coops-form-field">
+              <label for="telefone">Telefone de contato</label>
+              <input
+                id="telefone"
+                type="tel"
+                th:field="*{cooTelefone}"
+                maxlength="30"
+                autocomplete="tel"
+              />
+              <div
+                class="coops-field-error"
+                th:if="${#fields.hasErrors('cooTelefone')}"
+                th:errors="*{cooTelefone}"
+              ></div>
+            </div>
+
+            <div class="coops-form-actions">
+              <a
+                class="coops-secondary-button"
+                th:href="@{/minhas-cooperativas}"
+                >Cancelar</a
+              >
+              <button type="submit" class="coops-primary-button">
+                Criar cooperativa
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const form = document.querySelector("form[data-consulta-url]");
+        const cnpjInput = document.getElementById("cnpj");
+        const consultButton = document.getElementById("consultar-cnpj");
+        const status = document.getElementById("consulta-status");
+        let cnpjConsultado = "";
+        let consultaEmAndamento = false;
+
+        function mostrarStatus(mensagem, erro) {
+          status.textContent = mensagem;
+          status.classList.remove(
+            "d-none",
+            "coops-alert-success",
+            "coops-alert-error",
+            "coops-alert-info",
+          );
+          status.classList.add(erro ? "coops-alert-error" : "coops-alert-info");
+        }
+
+        async function consultarCnpj() {
+          const cnpj = cnpjInput.value.trim();
+          const digitos = cnpj.replace(/[^a-z0-9]/gi, "").toUpperCase();
+          if (
+            consultaEmAndamento ||
+            digitos.length !== 14 ||
+            digitos === cnpjConsultado
+          )
+            return;
+
+          consultaEmAndamento = true;
+          consultButton.disabled = true;
+          mostrarStatus("Consultando dados públicos do CNPJ…", false);
+          try {
+            const body = new URLSearchParams({
+              cnpj,
+              _csrf: form.querySelector('input[name="_csrf"]').value,
+            });
+            const response = await fetch(form.dataset.consultaUrl, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/x-www-form-urlencoded",
+                Accept: "application/json",
+              },
+              body,
+            });
+            const resultado = await response.json();
+            if (!response.ok) {
+              mostrarStatus(
+                resultado.mensagem ||
+                  "Não foi possível validar o CNPJ para cadastro.",
+                true,
+              );
+              return;
+            }
+
+            if (resultado.nome)
+              document.getElementById("nome").value = resultado.nome;
+            if (resultado.endereco)
+              document.getElementById("endereco").value = resultado.endereco;
+            if (resultado.cidade)
+              document.getElementById("cidade").value = resultado.cidade;
+            if (resultado.telefone)
+              document.getElementById("telefone").value = resultado.telefone;
+            cnpjConsultado = digitos;
+            mostrarStatus(
+              "CNPJ validado. Confira os dados oficiais antes de criar a cooperativa.",
+              false,
+            );
+            status.classList.replace("coops-alert-info", "coops-alert-success");
+          } catch (error) {
+            mostrarStatus(
+              "Não foi possível conectar à OpenCNPJ. Tente novamente mais tarde.",
+              true,
+            );
+          } finally {
+            consultaEmAndamento = false;
+            consultButton.disabled = false;
+          }
+        }
+
+        cnpjInput.addEventListener("input", () => {
+          cnpjConsultado = "";
+          status.classList.add("d-none");
+        });
+        cnpjInput.addEventListener("blur", consultarCnpj);
+        consultButton.addEventListener("click", consultarCnpj);
+      })();
+    </script>
+  </body>
+</html>

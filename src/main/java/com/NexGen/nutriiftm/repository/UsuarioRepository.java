@@ -19,6 +19,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     Optional<Usuario> findProfileByFirebaseUid(String firebaseUid);
 
+    Optional<Usuario> findByEmailIgnoreCase(String email);
+
     @Query("SELECT u FROM Usuario u WHERE u.usuCodigo = :id")
     Optional<Usuario> findProfileById(@Param("id") Long id);
 

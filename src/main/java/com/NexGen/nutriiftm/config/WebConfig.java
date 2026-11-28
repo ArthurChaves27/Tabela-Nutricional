@@ -31,11 +31,19 @@ public class WebConfig implements WebMvcConfigurer {
                 .addPathPatterns(
                         "/admin",
                         "/admin/**",
+                        "/cooperativas",
+                        "/cooperativas/**",
                         "/perfil",
-                        "/perfil/**"
+                        "/perfil/**",
+                        "/minhas-cooperativas",
+                        "/minhas-cooperativas/**"
                 );
         registry.addInterceptor(csrfInterceptor)
+                .addPathPatterns("/cooperativas")
+                .addPathPatterns("/cooperativas/**")
                 .addPathPatterns("/perfil")
-                .addPathPatterns("/perfil/**");
+                .addPathPatterns("/perfil/**")
+                .addPathPatterns("/minhas-cooperativas")
+                .addPathPatterns("/minhas-cooperativas/**");
     }
 }
