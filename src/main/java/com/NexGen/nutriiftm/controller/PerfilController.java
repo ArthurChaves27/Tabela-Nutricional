@@ -6,7 +6,8 @@ import com.NexGen.nutriiftm.model.Notificacao;
 import com.NexGen.nutriiftm.model.Usuario;
 import com.NexGen.nutriiftm.repository.NotificacaoRepository;
 import com.NexGen.nutriiftm.repository.UsuarioRepository;
-import com.NexGen.nutriiftm.service.TabelaNutricionalService;
+import com.NexGen.nutriiftm.service.PerfilService;
+import com.NexGen.nutriiftm.service.PerfilService.PerfilView;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
@@ -14,16 +15,18 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 
@@ -33,6 +36,8 @@ public class PerfilController {
 
     private final PerfilService perfilService;
     private final CsrfTokenService csrfTokenService;
+    private final UsuarioRepository usuarioRepository;
+    private final NotificacaoRepository notificacaoRepository;
 
     @GetMapping("/perfil")
     public String meuPerfil(@RequestParam(defaultValue = "0") int pagina,
@@ -181,60 +186,17 @@ public class PerfilController {
         return "redirect:/perfil?aba=notificacoes";
     }
 
-    private void preencherPerfil(
-            Usuario usuarioPerfil,
-            Usuario usuarioLogado,
-            Model model,
-            HttpServletRequest request,
-            int pagina) {
-        var rotulos = tabelaNutricionalService.listarPorUsuario(usuarioPerfil.getUsuCodigo());
-        boolean proprioPerfil = usuarioLogado != null
-                && usuarioPerfil.getUsuCodigo().equals(usuarioLogado.getUsuCodigo());
-        Set<Long> seguindoIds = usuarioLogado == null
-                ? Set.of()
-                : usuarioLogado.getSeguindo().stream()
-                        .map(Usuario::getUsuCodigo)
-                        .collect(Collectors.toCollection(HashSet::new));
-
-        model.addAttribute("usuarioPerfil", usuarioPerfil);
-        model.addAttribute("proprioPerfil", proprioPerfil);
-        model.addAttribute("rotulos", rotulos);
-        model.addAttribute("seguindo", usuarioPerfil.getSeguindo());
-        model.addAttribute("seguidores", usuarioPerfil.getSeguidores());
-        model.addAttribute("seguindoIds", seguindoIds);
-        Page<Usuario> pessoasPage = proprioPerfil
-                ? usuarioRepository.findAllByUsuCodigoNotOrderByNomeAsc(
-                        usuarioPerfil.getUsuCodigo(), PageRequest.of(Math.max(0, pagina), 20))
-                : Page.empty();
-        model.addAttribute("pessoasParaSeguir", pessoasPage.getContent());
-        model.addAttribute("paginaPessoas", pessoasPage);
-        List<Notificacao> notificacoes = proprioPerfil
-                ? notificacaoRepository.findTop100ByDestinatarioUsuCodigoOrderByCriadaEmDesc(
-                        usuarioPerfil.getUsuCodigo())
-                : List.of();
-        model.addAttribute("notificacoes", notificacoes.stream()
-                .map(notificacao -> new NotificacaoResumo(
-                        notificacao,
-                        mensagemNotificacao(notificacao),
-                        notificacao.getCriadaEm() == null
-                                ? ""
-                                : notificacao.getCriadaEm().format(DATA_NOTIFICACAO_FORMAT)))
-                .toList());
-        model.addAttribute("notificacoesNaoLidas", proprioPerfil
-                ? notificacaoRepository.countByDestinatarioUsuCodigoAndLidaFalse(usuarioPerfil.getUsuCodigo())
-                : 0L);
-        model.addAttribute("totalRotulos", rotulos.size());
-        model.addAttribute("totalSeguindo", usuarioPerfil.getSeguindo().size());
-        model.addAttribute("totalSeguidores", usuarioPerfil.getSeguidores().size());
-        model.addAttribute("membroDesde", usuarioPerfil.getCriadoEm() == null
-                ? ""
-                : usuarioPerfil.getCriadoEm().toLocalDate().format(DATA_MEMBRO_FORMAT));
-        model.addAttribute("firebaseWeb", firebaseWeb);
+    private String uidDaSessao(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
         if (session != null && session.getAttribute("uid") instanceof String uid) {
             return uid;
         }
         return null;
+    }
+
+    private Usuario usuarioDaSessao(HttpServletRequest request) {
+        String uid = uidDaSessao(request);
+        return uid == null ? null : usuarioRepository.findByFirebaseUid(uid).orElse(null);
     }
 
     /** Copia os dados do service para o Model, com os mesmos nomes que o perfil.html já usa. */
