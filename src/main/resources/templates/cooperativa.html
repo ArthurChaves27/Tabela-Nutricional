@@ -162,7 +162,7 @@
           const objectPath = decodeURIComponent(encodedObject);
           const prefix = `cooperative-photos/${uid}/${cooperativeId}/`;
           return objectPath.startsWith(prefix) &&
-            /^photo-[0-9]+\\.(jpg|png|webp)$/.test(
+            /^photo-[0-9]+\.(jpg|png|webp)$/.test(
               objectPath.slice(prefix.length),
             )
             ? objectPath
