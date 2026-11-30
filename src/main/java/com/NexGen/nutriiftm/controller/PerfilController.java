@@ -1,8 +1,12 @@
 package com.NexGen.nutriiftm.controller;
 
 import com.NexGen.nutriiftm.config.CsrfTokenService;
-import com.NexGen.nutriiftm.service.PerfilService;
-import com.NexGen.nutriiftm.service.PerfilService.PerfilView;
+import com.NexGen.nutriiftm.model.Cooperativa;
+import com.NexGen.nutriiftm.model.Notificacao;
+import com.NexGen.nutriiftm.model.Usuario;
+import com.NexGen.nutriiftm.repository.NotificacaoRepository;
+import com.NexGen.nutriiftm.repository.UsuarioRepository;
+import com.NexGen.nutriiftm.service.TabelaNutricionalService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
@@ -120,9 +124,112 @@ public class PerfilController {
         return "redirect:/perfil";
     }
 
-    // ── auxiliares (só coisas de HTTP) ──
+    @PostMapping("/perfil/notificacoes/marcar-lidas")
+    @Transactional
+    public String marcarNotificacoesComoLidas(HttpServletRequest request) {
+        Usuario usuario = usuarioDaSessao(request);
+        if (usuario == null) {
+            return "redirect:/login";
+        }
+        List<Notificacao> naoLidas =
+                notificacaoRepository.findAllByDestinatarioUsuCodigoAndLidaFalse(usuario.getUsuCodigo());
+        naoLidas.forEach(notificacao -> notificacao.setLida(true));
+        notificacaoRepository.saveAll(naoLidas);
+        return "redirect:/perfil?aba=notificacoes";
+    }
 
-    private String uidDaSessao(HttpServletRequest request) {
+    @PostMapping("/perfil/notificacoes/{id}/responder")
+    @Transactional
+    public String responderConvite(
+            @PathVariable Long id,
+            @RequestParam String resposta,
+            HttpServletRequest request,
+            RedirectAttributes redirectAttributes) {
+        Usuario usuario = usuarioDaSessao(request);
+        if (usuario == null) {
+            return "redirect:/login";
+        }
+
+        Notificacao notificacao = notificacaoRepository
+                .findByNotCodigoAndDestinatarioUsuCodigo(id, usuario.getUsuCodigo())
+                .orElse(null);
+        if (notificacao == null
+                || notificacao.getTipo() != Notificacao.Tipo.CONVITE_COOPERATIVA
+                || notificacao.getStatusConvite() != Notificacao.StatusConvite.PENDENTE) {
+            redirectAttributes.addFlashAttribute("erroNotificacao", "Este convite não está mais disponível.");
+            return "redirect:/perfil?aba=notificacoes";
+        }
+
+        if ("aceitar".equals(resposta)) {
+            Cooperativa cooperativa = notificacao.getCooperativa();
+            if (cooperativa == null) {
+                redirectAttributes.addFlashAttribute("erroNotificacao", "A cooperativa deste convite não está disponível.");
+                return "redirect:/perfil?aba=notificacoes";
+            }
+            cooperativa.getMembros().add(usuario);
+            notificacao.setStatusConvite(Notificacao.StatusConvite.ACEITO);
+            notificacao.setLida(true);
+            return "redirect:/minhas-cooperativas/" + cooperativa.getCooCodigo();
+        }
+        if ("recusar".equals(resposta)) {
+            notificacao.setStatusConvite(Notificacao.StatusConvite.RECUSADO);
+            notificacao.setLida(true);
+            return "redirect:/perfil?aba=notificacoes";
+        }
+
+        redirectAttributes.addFlashAttribute("erroNotificacao", "Resposta de convite inválida.");
+        return "redirect:/perfil?aba=notificacoes";
+    }
+
+    private void preencherPerfil(
+            Usuario usuarioPerfil,
+            Usuario usuarioLogado,
+            Model model,
+            HttpServletRequest request,
+            int pagina) {
+        var rotulos = tabelaNutricionalService.listarPorUsuario(usuarioPerfil.getUsuCodigo());
+        boolean proprioPerfil = usuarioLogado != null
+                && usuarioPerfil.getUsuCodigo().equals(usuarioLogado.getUsuCodigo());
+        Set<Long> seguindoIds = usuarioLogado == null
+                ? Set.of()
+                : usuarioLogado.getSeguindo().stream()
+                        .map(Usuario::getUsuCodigo)
+                        .collect(Collectors.toCollection(HashSet::new));
+
+        model.addAttribute("usuarioPerfil", usuarioPerfil);
+        model.addAttribute("proprioPerfil", proprioPerfil);
+        model.addAttribute("rotulos", rotulos);
+        model.addAttribute("seguindo", usuarioPerfil.getSeguindo());
+        model.addAttribute("seguidores", usuarioPerfil.getSeguidores());
+        model.addAttribute("seguindoIds", seguindoIds);
+        Page<Usuario> pessoasPage = proprioPerfil
+                ? usuarioRepository.findAllByUsuCodigoNotOrderByNomeAsc(
+                        usuarioPerfil.getUsuCodigo(), PageRequest.of(Math.max(0, pagina), 20))
+                : Page.empty();
+        model.addAttribute("pessoasParaSeguir", pessoasPage.getContent());
+        model.addAttribute("paginaPessoas", pessoasPage);
+        List<Notificacao> notificacoes = proprioPerfil
+                ? notificacaoRepository.findTop100ByDestinatarioUsuCodigoOrderByCriadaEmDesc(
+                        usuarioPerfil.getUsuCodigo())
+                : List.of();
+        model.addAttribute("notificacoes", notificacoes.stream()
+                .map(notificacao -> new NotificacaoResumo(
+                        notificacao,
+                        mensagemNotificacao(notificacao),
+                        notificacao.getCriadaEm() == null
+                                ? ""
+                                : notificacao.getCriadaEm().format(DATA_NOTIFICACAO_FORMAT)))
+                .toList());
+        model.addAttribute("notificacoesNaoLidas", proprioPerfil
+                ? notificacaoRepository.countByDestinatarioUsuCodigoAndLidaFalse(usuarioPerfil.getUsuCodigo())
+                : 0L);
+        model.addAttribute("totalRotulos", rotulos.size());
+        model.addAttribute("totalSeguindo", usuarioPerfil.getSeguindo().size());
+        model.addAttribute("totalSeguidores", usuarioPerfil.getSeguidores().size());
+        model.addAttribute("membroDesde", usuarioPerfil.getCriadoEm() == null
+                ? ""
+                : usuarioPerfil.getCriadoEm().toLocalDate().format(DATA_MEMBRO_FORMAT));
+        model.addAttribute("firebaseWeb", firebaseWeb);
         HttpSession session = request.getSession(false);
         if (session != null && session.getAttribute("uid") instanceof String uid) {
             return uid;

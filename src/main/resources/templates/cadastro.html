@@ -184,9 +184,7 @@
       });
 
       if (resp.ok) {
-        window.location.href = resp.headers.get("X-Admin") === "true"
-          ? "/admin/dashboard"
-          : "/perfil";
+        window.location.href = "/";
       } else {
         mostrarErro("Conta criada, mas falhou ao autenticar no servidor. Tente entrar normalmente.");
       }

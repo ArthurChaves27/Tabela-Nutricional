@@ -1,0 +1,2 @@
+ALTER TABLE cooperativa
+    ADD COLUMN cooFotoUrl VARCHAR(500) NULL;

@@ -54,9 +54,12 @@
                                         <td>
                                             <a th:href="@{/cooperativas/alterar/{id}(id=${c.cooCodigo})}"
                                                class="btn btn-warning btn-sm">Alterar</a>
-                                            <a th:href="@{/cooperativas/deletar/{id}(id=${c.cooCodigo})}"
-                                               class="btn btn-danger btn-sm"
-                                               onclick="return confirm('Remover esta cooperativa? Isso também remove os fabricantes vinculados a ela.');">Remover</a>
+                                            <form th:action="@{/cooperativas/deletar/{id}(id=${c.cooCodigo})}"
+                                                  method="post" class="d-inline"
+                                                  onsubmit="return confirm('Remover esta cooperativa? Isso também remove os fabricantes vinculados a ela.');">
+                                                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                                                <button type="submit" class="btn btn-danger btn-sm">Remover</button>
+                                            </form>
                                         </td>
                                     </tr>
                                     <tr th:if="${cooperativas == null or #lists.isEmpty(cooperativas)}">

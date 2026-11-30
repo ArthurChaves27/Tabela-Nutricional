@@ -10,3 +10,9 @@ uploads/
 
 application-local.properties
 
+.env
+.env.*
+!.env.example
+*service-account*.json
+*firebase-admin*.json
+*-firebase-adminsdk-*.json

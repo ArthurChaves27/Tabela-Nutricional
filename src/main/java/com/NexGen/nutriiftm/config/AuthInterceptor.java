@@ -11,11 +11,12 @@ import java.io.IOException;
 
 /**
  * Exige uma sessão válida nas rotas protegidas e mantém o painel
- * administrativo exclusivo para administradores.
+ * administrativo e o gerenciamento legado de cooperativas exclusivos
+ * para administradores.
  *
  * Não confunda com autenticação em si — este interceptor NÃO valida
  * nada do Firebase, apenas confere a sessão marcada como logada e o papel
- * de administrador nas rotas /admin/**. A validação do token acontece em
+ * de administrador nas rotas restritas. A validação do token acontece em
  * POST /auth/sessao.
  */
 @Component
@@ -33,8 +34,9 @@ public class AuthInterceptor implements HandlerInterceptor {
             String path = bestMatch == null
                     ? request.getRequestURI().substring(request.getContextPath().length())
                     : bestMatch.toString();
-            boolean rotaAdmin = path.equals("/admin") || path.startsWith("/admin/");
-            if (rotaAdmin && !Boolean.TRUE.equals(session.getAttribute("admin"))) {
+            boolean rotaRestrita = path.equals("/admin") || path.startsWith("/admin/")
+                    || path.equals("/cooperativas") || path.startsWith("/cooperativas/");
+            if (rotaRestrita && !Boolean.TRUE.equals(session.getAttribute("admin"))) {
                 response.sendRedirect("/perfil");
                 return false;
             }

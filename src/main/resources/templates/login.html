@@ -331,9 +331,7 @@
 
         <h1 class="nutri-login-title">Entrar na Conta</h1>
 
-        <div id="erroMsg" class="nutri-login-erro" role="alert"></div>
-
-        <form th:action="@{/login}" method="post">
+        <form id="login-form" th:action="@{/login}" method="post" onsubmit="return false;">
 
           <div class="nutri-login-field-group">
             <label for="email" class="nutri-login-label">Email</label>
@@ -400,6 +398,7 @@
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
+    const loginForm = document.getElementById("login-form");
 
     const erroMsg = document.getElementById("erroMsg");
 
