@@ -25,14 +25,15 @@ public interface CooperativaRepository extends JpaRepository<Cooperativa, Long> 
     List<Cooperativa> findAllVisiveisParaUsuario(@Param("usuarioId") Long usuarioId);
 
     @Query("""
-            SELECT DISTINCT c FROM Cooperativa c
-            LEFT JOIN c.membros m
-            WHERE c.cooCodigo = :cooperativaId
-              AND (c.dono.usuCodigo = :usuarioId OR m.usuCodigo = :usuarioId)
-            """)
+        SELECT DISTINCT c FROM Cooperativa c
+        LEFT JOIN FETCH c.dono d
+        LEFT JOIN c.membros m
+        WHERE c.cooCodigo = :cooperativaId
+          AND (d.usuCodigo = :usuarioId OR m.usuCodigo = :usuarioId)
+        """)
     Optional<Cooperativa> findVisivelParaUsuario(
-            @Param("cooperativaId") Long cooperativaId,
-            @Param("usuarioId") Long usuarioId);
+        @Param("cooperativaId") Long cooperativaId,
+        @Param("usuarioId") Long usuarioId);
 
     boolean existsByCooCNPJ(String cooCNPJ);
 }
