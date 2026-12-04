@@ -218,6 +218,8 @@ public class PerfilController {
         model.addAttribute("totalSeguidores", v.totalSeguidores());
         model.addAttribute("membroDesde", v.membroDesde());
         model.addAttribute("csrfToken", csrfTokenService.tokenFor(session));
+        model.addAttribute("notificacoes", v.notificacoes());
+        model.addAttribute("notificacoesNaoLidas", v.notificacoesNaoLidas());
         return "perfil";
     }
 }
