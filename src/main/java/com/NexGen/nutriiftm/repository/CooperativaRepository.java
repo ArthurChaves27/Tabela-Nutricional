@@ -1,6 +1,7 @@
 package com.NexGen.nutriiftm.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -30,6 +31,7 @@ public interface CooperativaRepository extends JpaRepository<Cooperativa, Long> 
             WHERE c.cooCodigo = :cooperativaId
               AND (c.dono.usuCodigo = :usuarioId OR m.usuCodigo = :usuarioId)
             """)
+    @EntityGraph(attributePaths = {"dono", "membros"})
     Optional<Cooperativa> findVisivelParaUsuario(
             @Param("cooperativaId") Long cooperativaId,
             @Param("usuarioId") Long usuarioId);

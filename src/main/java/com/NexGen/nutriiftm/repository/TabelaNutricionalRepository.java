@@ -19,6 +19,7 @@ public interface TabelaNutricionalRepository extends JpaRepository<TabelaNutrici
     @Query("SELECT t FROM TabelaNutricional t " +
            "LEFT JOIN FETCH t.produto " +
            "LEFT JOIN FETCH t.unidadeMedida " +
+           "LEFT JOIN FETCH t.cooperativa " +
            "LEFT JOIN FETCH t.usuario " +
            "LEFT JOIN FETCH t.tneElementos tne " +
            "LEFT JOIN FETCH tne.elemento " +
@@ -51,4 +52,15 @@ public interface TabelaNutricionalRepository extends JpaRepository<TabelaNutrici
            "LEFT JOIN FETCH tne.elemento " +
            "WHERE t.usuario.usuCodigo = :usuCodigo")
     List<TabelaNutricional> findByUsuarioComElementos(@Param("usuCodigo") Long usuCodigo);
+
+    @Query("SELECT DISTINCT t FROM TabelaNutricional t " +
+           "LEFT JOIN FETCH t.produto " +
+           "LEFT JOIN FETCH t.unidadeMedida " +
+           "LEFT JOIN FETCH t.usuario " +
+           "LEFT JOIN FETCH t.tneElementos tne " +
+           "LEFT JOIN FETCH tne.elemento " +
+           "WHERE t.cooperativa.cooCodigo = :cooperativaId " +
+           "ORDER BY t.tabCodigo DESC")
+    List<TabelaNutricional> findByCooperativaComElementos(
+            @Param("cooperativaId") Long cooperativaId);
 }

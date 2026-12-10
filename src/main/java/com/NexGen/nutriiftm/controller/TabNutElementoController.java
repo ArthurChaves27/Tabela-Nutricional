@@ -40,6 +40,10 @@ public class TabNutElementoController {
         tne.setTabelaNutricional(tabela);
         double porcao = tabela.getTabPorcao();
         tabNutService.salvarComCalculo(tne, porcao);
+        if (tabela.getCooperativa() != null) {
+            return "redirect:/minhas-cooperativas/"
+                    + tabela.getCooperativa().getCooCodigo() + "#rotulos";
+        }
         return "redirect:/tabela/imprimir/" + tabId;
     }
 

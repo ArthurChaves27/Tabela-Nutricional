@@ -3,10 +3,13 @@ package com.NexGen.nutriiftm.controller;
 import com.NexGen.nutriiftm.config.FirebaseWebConfig.FirebaseWeb;
 import com.NexGen.nutriiftm.config.CsrfTokenService;
 import com.NexGen.nutriiftm.model.Cooperativa;
+import com.NexGen.nutriiftm.model.CooperativaMensagem;
 import com.NexGen.nutriiftm.model.Notificacao;
 import com.NexGen.nutriiftm.model.Usuario;
 import com.NexGen.nutriiftm.repository.CooperativaRepository;
+import com.NexGen.nutriiftm.repository.CooperativaMensagemRepository;
 import com.NexGen.nutriiftm.repository.NotificacaoRepository;
+import com.NexGen.nutriiftm.repository.TabelaNutricionalRepository;
 import com.NexGen.nutriiftm.repository.UsuarioRepository;
 import com.NexGen.nutriiftm.service.CnpjValidator;
 import com.NexGen.nutriiftm.service.OpenCnpjService;
@@ -49,6 +52,8 @@ public class MinhasCooperativasController {
     private static final Logger logger = LoggerFactory.getLogger(MinhasCooperativasController.class);
 
     private final CooperativaRepository cooperativaRepository;
+    private final CooperativaMensagemRepository cooperativaMensagemRepository;
+    private final TabelaNutricionalRepository tabelaNutricionalRepository;
     private final NotificacaoRepository notificacaoRepository;
     private final UsuarioRepository usuarioRepository;
     private final OpenCnpjService openCnpjService;
@@ -101,9 +106,150 @@ public class MinhasCooperativasController {
         model.addAttribute("cooperativa", cooperativa);
         model.addAttribute("ehDono", cooperativa.getDono() != null
                 && cooperativa.getDono().getUsuCodigo().equals(usuario.getUsuCodigo()));
+        List<CooperativaMensagem> mensagens = cooperativaMensagemRepository
+                .findVisiveisParaUsuario(id, usuario.getUsuCodigo());
+        model.addAttribute("mensagens", mensagens);
+        model.addAttribute("temRecados", mensagens.stream()
+                .anyMatch(mensagem -> mensagem.getTipo() == CooperativaMensagem.Tipo.MURAL));
+        model.addAttribute("temAtividades", mensagens.stream()
+                .anyMatch(mensagem -> mensagem.getTipo() == CooperativaMensagem.Tipo.ATIVIDADE));
+        model.addAttribute("participantes", cooperativa.getMembros().stream()
+                .sorted((primeiro, segundo) -> nomeParticipante(primeiro)
+                        .compareToIgnoreCase(nomeParticipante(segundo)))
+                .toList());
+        model.addAttribute("seguindoIds",
+                usuarioRepository.findIdsSeguidosPorUsuario(usuario.getUsuCodigo()));
+        model.addAttribute("usuarioLogadoId", usuario.getUsuCodigo());
+        model.addAttribute("rotulos", tabelaNutricionalRepository
+                .findByCooperativaComElementos(id));
         model.addAttribute("firebaseWeb", firebaseWeb);
         adicionarTokenCsrf(request, model);
         return "cooperativa";
+    }
+
+    @PostMapping("/{id:\\d+}/mural")
+    @Transactional
+    public String publicarNoMural(
+            @PathVariable Long id,
+            @RequestParam String texto,
+            HttpServletRequest request,
+            RedirectAttributes redirectAttributes) {
+        Usuario usuario = usuarioDaSessao(request);
+        if (usuario == null) {
+            return "redirect:/login";
+        }
+
+        Cooperativa cooperativa = cooperativaRepository
+                .findVisivelParaUsuario(id, usuario.getUsuCodigo())
+                .orElse(null);
+        if (cooperativa == null) {
+            redirectAttributes.addFlashAttribute("erro", "Cooperativa não encontrada.");
+            return "redirect:/minhas-cooperativas";
+        }
+
+        String textoLimpo = texto == null ? "" : texto.trim();
+        if (textoLimpo.isEmpty() || textoLimpo.length() > 1000) {
+            redirectAttributes.addFlashAttribute(
+                    "muralErro", "Escreva um recado de até 1000 caracteres.");
+            return "redirect:/minhas-cooperativas/" + id + "#mural";
+        }
+
+        CooperativaMensagem mensagem = new CooperativaMensagem();
+        mensagem.setCooperativa(cooperativa);
+        mensagem.setAutor(usuario);
+        mensagem.setTipo(CooperativaMensagem.Tipo.MURAL);
+        mensagem.setTexto(textoLimpo);
+        cooperativaMensagemRepository.save(mensagem);
+        redirectAttributes.addFlashAttribute("muralSucesso", "Recado publicado no mural.");
+        return "redirect:/minhas-cooperativas/" + id + "#mural";
+    }
+
+    @PostMapping("/{id:\\d+}/participantes/{participanteId:\\d+}/atividades")
+    @Transactional
+    public String enviarAtividade(
+            @PathVariable Long id,
+            @PathVariable Long participanteId,
+            @RequestParam String texto,
+            HttpServletRequest request,
+            RedirectAttributes redirectAttributes) {
+        Usuario usuario = usuarioDaSessao(request);
+        if (usuario == null) {
+            return "redirect:/login";
+        }
+
+        Cooperativa cooperativa = cooperativaRepository
+                .findByCooCodigoAndDono_FirebaseUid(id, usuario.getFirebaseUid())
+                .orElse(null);
+        if (cooperativa == null) {
+            redirectAttributes.addFlashAttribute(
+                    "participantesErro", "Somente o administrador pode enviar atividades.");
+            return "redirect:/minhas-cooperativas";
+        }
+
+        Usuario participante = cooperativa.getMembros().stream()
+                .filter(membro -> membro.getUsuCodigo().equals(participanteId))
+                .findFirst()
+                .orElse(null);
+        if (participante == null) {
+            redirectAttributes.addFlashAttribute(
+                    "participantesErro", "Participante não encontrado nesta cooperativa.");
+            return "redirect:/minhas-cooperativas/" + id + "#participantes";
+        }
+
+        String textoLimpo = texto == null ? "" : texto.trim();
+        if (textoLimpo.isEmpty() || textoLimpo.length() > 1000) {
+            redirectAttributes.addFlashAttribute(
+                    "participantesErro", "Escreva uma atividade de até 1000 caracteres.");
+            return "redirect:/minhas-cooperativas/" + id + "#participantes";
+        }
+
+        CooperativaMensagem atividade = new CooperativaMensagem();
+        atividade.setCooperativa(cooperativa);
+        atividade.setAutor(usuario);
+        atividade.setDestinatario(participante);
+        atividade.setTipo(CooperativaMensagem.Tipo.ATIVIDADE);
+        atividade.setTexto(textoLimpo);
+        cooperativaMensagemRepository.save(atividade);
+
+        Notificacao notificacao = new Notificacao();
+        notificacao.setDestinatario(participante);
+        notificacao.setRemetente(usuario);
+        notificacao.setCooperativa(cooperativa);
+        notificacao.setTipo(Notificacao.Tipo.MENSAGEM_COOPERATIVA);
+        notificacao.setMensagem(textoLimpo);
+        notificacao.setLida(false);
+        notificacaoRepository.save(notificacao);
+
+        redirectAttributes.addFlashAttribute(
+                "participantesSucesso",
+                "Atividade enviada para " + nomeParticipante(participante) + ".");
+        return "redirect:/minhas-cooperativas/" + id + "#participantes";
+    }
+
+    @PostMapping("/{id:\\d+}/excluir")
+    @Transactional
+    public String excluir(
+            @PathVariable Long id,
+            HttpServletRequest request,
+            RedirectAttributes redirectAttributes) {
+        Usuario usuario = usuarioDaSessao(request);
+        if (usuario == null) {
+            return "redirect:/login";
+        }
+
+        Cooperativa cooperativa = cooperativaRepository
+                .findByCooCodigoAndDono_FirebaseUid(id, usuario.getFirebaseUid())
+                .orElse(null);
+        if (cooperativa == null) {
+            redirectAttributes.addFlashAttribute(
+                    "erro", "Somente o administrador pode excluir a cooperativa.");
+            return "redirect:/minhas-cooperativas";
+        }
+
+        cooperativaRepository.delete(cooperativa);
+        redirectAttributes.addFlashAttribute(
+                "sucesso", "Cooperativa excluída com sucesso.");
+        return "redirect:/minhas-cooperativas";
     }
 
     @PostMapping("/{id:\\d+}/convites")
@@ -315,6 +461,11 @@ public class MinhasCooperativasController {
             return null;
         }
         return usuarioRepository.findByFirebaseUid(uid).orElse(null);
+    }
+
+    private String nomeParticipante(Usuario participante) {
+        String nome = participante.getNome();
+        return nome == null || nome.isBlank() ? participante.getEmail() : nome;
     }
 
     private boolean fotoPertenceAoDono(String photoUrl, String uid, Long cooperativaId) {

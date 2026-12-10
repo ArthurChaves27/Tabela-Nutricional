@@ -462,6 +462,8 @@
                   </form>
                   <a th:if="${item.notificacao.tipo.name() == 'CONVITE_COOPERATIVA' and item.notificacao.statusConvite != null and item.notificacao.statusConvite.name() == 'ACEITO'}"
                      th:href="@{/minhas-cooperativas/{id}(id=${item.notificacao.cooperativa.cooCodigo})}">Abrir cooperativa</a>
+                  <a th:if="${item.notificacao.tipo.name() == 'MENSAGEM_COOPERATIVA'}"
+                     th:href="@{/minhas-cooperativas/{id}(id=${item.notificacao.cooperativa.cooCodigo})}">Abrir cooperativa</a>
                   <span th:if="${item.notificacao.tipo.name() == 'CONVITE_COOPERATIVA' and item.notificacao.statusConvite != null and item.notificacao.statusConvite.name() == 'RECUSADO'}">
                     Convite recusado
                   </span>

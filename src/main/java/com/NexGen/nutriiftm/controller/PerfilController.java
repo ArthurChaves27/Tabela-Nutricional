@@ -138,6 +138,7 @@ public class PerfilController {
     @Transactional
     public String seguir(
             @PathVariable Long id,
+            @RequestParam(required = false) String retorno,
             HttpServletRequest request) {
         Usuario usuario = usuarioDaSessao(request);
         Usuario seguido = usuarioRepository.findById(id).orElse(null);
@@ -145,7 +146,7 @@ public class PerfilController {
             return "redirect:/login";
         }
         if (seguido == null || usuario.getUsuCodigo().equals(id)) {
-            return "redirect:/perfil";
+            return retornoSeguro(retorno, "/perfil");
         }
 
         boolean jaSegue = usuario.getSeguindo().stream()
@@ -297,6 +298,13 @@ public class PerfilController {
         if (notificacao.getTipo() == Notificacao.Tipo.NOVO_SEGUIDOR) {
             return nomeRemetente + " começou a seguir você.";
         }
+        if (notificacao.getTipo() == Notificacao.Tipo.MENSAGEM_COOPERATIVA) {
+            String nomeCooperativa = notificacao.getCooperativa() == null
+                    ? "uma cooperativa"
+                    : notificacao.getCooperativa().getCooNome();
+            return nomeRemetente + " enviou uma atividade em " + nomeCooperativa + ": "
+                    + notificacao.getMensagem();
+        }
         String nomeCooperativa = notificacao.getCooperativa() == null
                 ? "uma cooperativa"
                 : notificacao.getCooperativa().getCooNome();
@@ -310,6 +318,13 @@ public class PerfilController {
         HttpSession session = request.getSession(false);
         if (session == null || !(session.getAttribute("uid") instanceof String uid)) {
             return null;
+        }
+
+        private String retornoSeguro(String retorno, String padrao) {
+            if (retorno != null && retorno.matches("^/minhas-cooperativas/[0-9]+#participantes$")) {
+                return "redirect:" + retorno;
+            }
+            return "redirect:" + padrao;
         }
         return usuarioRepository.findProfileByFirebaseUid(uid).orElse(null);
     }

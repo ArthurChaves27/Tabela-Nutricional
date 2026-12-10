@@ -51,22 +51,33 @@
         </div>
       </header>
 
-      <div
-        th:if="${sucesso}"
-        class="coops-alert coops-alert-success"
-        role="status"
-        th:text="${sucesso}"
-      ></div>
-      <div th:if="${conviteSucesso}" class="coops-alert coops-alert-success"
-           role="status" th:text="${conviteSucesso}"></div>
-      <div th:if="${conviteErro}" class="coops-alert coops-alert-error"
-           role="alert" th:text="${conviteErro}"></div>
+      <div class="coops-alerts" aria-live="polite">
+        <div
+          th:if="${sucesso}"
+          class="coops-alert coops-alert-success"
+          data-auto-dismiss
+          role="status"
+          th:text="${sucesso}"
+        ></div>
+        <div th:if="${conviteSucesso}" class="coops-alert coops-alert-success"
+             data-auto-dismiss role="status" th:text="${conviteSucesso}"></div>
+        <div th:if="${conviteErro}" class="coops-alert coops-alert-error"
+             data-auto-dismiss role="alert" th:text="${conviteErro}"></div>
+        <div th:if="${muralSucesso}" class="coops-alert coops-alert-success"
+             data-auto-dismiss role="status" th:text="${muralSucesso}"></div>
+        <div th:if="${muralErro}" class="coops-alert coops-alert-error"
+             data-auto-dismiss role="alert" th:text="${muralErro}"></div>
+        <div th:if="${participantesSucesso}" class="coops-alert coops-alert-success"
+             data-auto-dismiss role="status" th:text="${participantesSucesso}"></div>
+        <div th:if="${participantesErro}" class="coops-alert coops-alert-error"
+             data-auto-dismiss role="alert" th:text="${participantesErro}"></div>
+      </div>
 
       <div class="coops-detail-layout">
         <nav class="coops-detail-nav" aria-label="Seções da cooperativa">
-          <a href="#mural" aria-current="page">Mural</a>
-          <a th:href="@{/tabela}">Rótulos</a>
-          <a th:href="@{/produtores}">Produtores</a>
+          <a href="#mural" data-coops-tab="mural" aria-current="page">Mural</a>
+          <a href="#participantes" data-coops-tab="participantes">Participantes</a>
+          <a href="#rotulos" data-coops-tab="rotulos">Rótulos</a>
         </nav>
 
         <section
@@ -74,25 +85,263 @@
           class="coops-detail-panel"
           aria-label="Mural da cooperativa"
         >
-          <section th:if="${ehDono}" class="coops-invite">
-            <h2>Convidar para a cooperativa</h2>
-            <p>Convide uma pessoa com uma conta cadastrada. Ela receberá o convite nas notificações do perfil.</p>
-            <form th:action="@{/minhas-cooperativas/{id}/convites(id=${cooperativa.cooCodigo})}" method="post">
-              <input type="hidden" name="_csrf" th:value="${csrfToken}"/>
-              <label for="emailConvite">E-mail da pessoa</label>
-              <div class="coops-invite-fields">
-                <input id="emailConvite" name="email" type="email" maxlength="255" required
-                       placeholder="nome@exemplo.com"/>
-                <button type="submit">Enviar convite</button>
+          <div class="coops-panel-heading">
+            <div>
+              <h2>Mural da cooperativa</h2>
+              <p>Compartilhe avisos e recados com todos os participantes.</p>
+            </div>
+          </div>
+
+          <form
+            class="coops-message-form"
+            th:action="@{/minhas-cooperativas/{id}/mural(id=${cooperativa.cooCodigo})}"
+            method="post"
+          >
+            <input type="hidden" name="_csrf" th:value="${csrfToken}" />
+            <label for="recadoMural">Novo recado</label>
+            <textarea
+              id="recadoMural"
+              name="texto"
+              maxlength="1000"
+              rows="4"
+              required
+              placeholder="Escreva um recado para a cooperativa..."
+            ></textarea>
+            <button type="submit" class="coops-primary-button">Publicar no mural</button>
+          </form>
+
+          <div class="coops-message-list">
+            <article
+              class="coops-message"
+              th:each="mensagem : ${mensagens}"
+              th:if="${mensagem.tipo.name() == 'MURAL'}"
+            >
+              <div class="coops-message-meta">
+                <strong th:text="${mensagem.autor.nome ?: mensagem.autor.email}">
+                  Autor
+                </strong>
+                <time
+                  th:text="${#temporals.format(mensagem.criadaEm, 'dd/MM/yyyy HH:mm')}"
+                ></time>
               </div>
-            </form>
-          </section>
+              <p th:text="${mensagem.texto}">Recado</p>
+            </article>
+          </div>
+          <p class="coops-empty" th:if="${!temRecados}">
+            Ainda não há recados no mural.
+          </p>
+
           <p
             id="fotoStatus"
             class="coops-photo-status"
             role="status"
             aria-live="polite"
           ></p>
+        </section>
+
+        <section
+          id="participantes"
+          class="coops-detail-panel"
+          aria-label="Participantes da cooperativa"
+          hidden
+        >
+          <div class="coops-panel-heading">
+            <div>
+              <h2>Participantes</h2>
+              <p th:if="${ehDono}">
+                Envie atividades diretamente para cada participante.
+              </p>
+              <p th:if="${!ehDono}">
+                Acompanhe as atividades enviadas pelo administrador.
+              </p>
+            </div>
+          </div>
+
+          <section th:if="${ehDono}" class="coops-invite">
+            <h3>Convidar participante</h3>
+            <p>
+              Convide uma pessoa com uma conta cadastrada. Ela receberá o convite
+              nas notificações do perfil.
+            </p>
+            <form
+              th:action="@{/minhas-cooperativas/{id}/convites(id=${cooperativa.cooCodigo})}"
+              method="post"
+            >
+              <input type="hidden" name="_csrf" th:value="${csrfToken}" />
+              <label for="emailConvite">E-mail da pessoa</label>
+              <div class="coops-invite-fields">
+                <input
+                  id="emailConvite"
+                  name="email"
+                  type="email"
+                  maxlength="255"
+                  required
+                  placeholder="nome@exemplo.com"
+                />
+                <button type="submit">Enviar convite</button>
+              </div>
+            </form>
+          </section>
+
+          <div class="coops-participant-list">
+            <article
+              class="coops-participant"
+              th:each="participante : ${participantes}"
+            >
+              <img
+                th:src="${participante.fotoUrl ?: '/images/avatar.png'}"
+                alt=""
+              />
+              <div class="coops-participant-info">
+                <strong th:text="${participante.nome ?: participante.email}">
+                  Participante
+                </strong>
+                <span th:text="${participante.email}">email@exemplo.com</span>
+              </div>
+              <div class="coops-participant-actions">
+                <a
+                  th:href="@{/perfil/{id}(id=${participante.usuCodigo})}"
+                  class="coops-profile-link"
+                >
+                  Ver perfil
+                </a>
+                <form
+                  th:if="${!seguindoIds.contains(participante.usuCodigo) and participante.usuCodigo != usuarioLogadoId}"
+                  th:action="@{/perfil/seguir/{id}(id=${participante.usuCodigo})}"
+                  method="post"
+                >
+                  <input type="hidden" name="_csrf" th:value="${csrfToken}" />
+                  <input
+                    type="hidden"
+                    name="retorno"
+                    th:value="|/minhas-cooperativas/${cooperativa.cooCodigo}#participantes|"
+                  />
+                  <button type="submit">Seguir</button>
+                </form>
+                <span
+                  th:if="${seguindoIds.contains(participante.usuCodigo) and participante.usuCodigo != usuarioLogadoId}"
+                  class="coops-following"
+                >
+                  Seguindo
+                </span>
+              </div>
+              <form
+                th:if="${ehDono}"
+                class="coops-activity-form"
+                th:action="@{/minhas-cooperativas/{id}/participantes/{participanteId}/atividades(id=${cooperativa.cooCodigo}, participanteId=${participante.usuCodigo})}"
+                method="post"
+              >
+                <input type="hidden" name="_csrf" th:value="${csrfToken}" />
+                <label th:for="|atividade-${participante.usuCodigo}|">
+                  Nova atividade
+                </label>
+                <textarea
+                  th:id="|atividade-${participante.usuCodigo}|"
+                  name="texto"
+                  maxlength="1000"
+                  rows="3"
+                  required
+                  placeholder="Descreva a atividade..."
+                ></textarea>
+                <button type="submit">Enviar atividade</button>
+              </form>
+            </article>
+          </div>
+          <p class="coops-empty" th:if="${#lists.isEmpty(participantes)}">
+            Ainda não há participantes nesta cooperativa.
+          </p>
+
+          <section class="coops-activities" aria-labelledby="atividades-title">
+            <h3 id="atividades-title">Atividades enviadas</h3>
+            <article
+              class="coops-message coops-message-private"
+              th:each="mensagem : ${mensagens}"
+              th:if="${mensagem.tipo.name() == 'ATIVIDADE'}"
+            >
+              <div class="coops-message-meta">
+                <strong>
+                  Para
+                  <span
+                    th:text="${mensagem.destinatario.nome ?: mensagem.destinatario.email}"
+                  ></span>
+                </strong>
+                <time
+                  th:text="${#temporals.format(mensagem.criadaEm, 'dd/MM/yyyy HH:mm')}"
+                ></time>
+              </div>
+              <p th:text="${mensagem.texto}">Atividade</p>
+            </article>
+            <p
+              class="coops-empty"
+              th:if="${!temAtividades}"
+            >
+              Nenhuma atividade foi enviada.
+            </p>
+          </section>
+
+          <section th:if="${ehDono}" class="coops-danger-zone">
+            <div>
+              <h3>Excluir cooperativa</h3>
+              <p>Esta ação remove a cooperativa, seus participantes e mensagens.</p>
+            </div>
+            <form
+              th:action="@{/minhas-cooperativas/{id}/excluir(id=${cooperativa.cooCodigo})}"
+              method="post"
+              onsubmit="return confirm('Excluir esta cooperativa? Essa ação não pode ser desfeita.');"
+            >
+              <input type="hidden" name="_csrf" th:value="${csrfToken}" />
+              <button type="submit">Excluir cooperativa</button>
+            </form>
+          </section>
+        </section>
+
+        <section
+          id="rotulos"
+          class="coops-detail-panel"
+          aria-label="Rótulos compartilhados pela cooperativa"
+          hidden
+        >
+          <div class="coops-panel-heading">
+            <div>
+              <h2>Rótulos compartilhados</h2>
+              <p>
+                Os rótulos criados pelos participantes ficam disponíveis para
+                toda a cooperativa.
+              </p>
+            </div>
+            <a
+              class="coops-primary-button"
+              th:href="@{/tabela/inserir(cooperativaId=${cooperativa.cooCodigo})}"
+            >
+              Novo rótulo
+            </a>
+          </div>
+
+          <div class="coops-label-list">
+            <article class="coops-label-card" th:each="rotulo : ${rotulos}">
+              <div>
+                <h3
+                  th:text="${rotulo.produto != null ? rotulo.produto.proNome : 'Rótulo nutricional'}"
+                >
+                  Produto
+                </h3>
+                <p>
+                  Criado por
+                  <strong
+                    th:text="${rotulo.usuario != null ? (rotulo.usuario.nome ?: rotulo.usuario.email) : 'Participante'}"
+                  ></strong>
+                </p>
+              </div>
+              <a
+                th:href="@{/tabela/visualizar/{id}(id=${rotulo.tabCodigo}, cooperativaId=${cooperativa.cooCodigo})}"
+              >
+                Ver rótulo
+              </a>
+            </article>
+          </div>
+          <p class="coops-empty" th:if="${#lists.isEmpty(rotulos)}">
+            Ainda não há rótulos compartilhados nesta cooperativa.
+          </p>
         </section>
       </div>
     </main>
@@ -252,6 +501,48 @@
           fileInput.value = "";
         }
       });
+    </script>
+    <script>
+      (() => {
+        document.querySelectorAll("[data-auto-dismiss]").forEach((alert) => {
+          window.setTimeout(() => {
+            alert.classList.add("coops-alert-hiding");
+            window.setTimeout(() => alert.remove(), 250);
+          }, 4000);
+        });
+
+        const links = document.querySelectorAll("[data-coops-tab]");
+        const panels = {
+          mural: document.getElementById("mural"),
+          participantes: document.getElementById("participantes"),
+          rotulos: document.getElementById("rotulos"),
+        };
+
+        function mostrarAba(nome) {
+          Object.entries(panels).forEach(([chave, painel]) => {
+            const ativo = chave === nome;
+            painel.hidden = !ativo;
+            const link = document.querySelector(`[data-coops-tab="${chave}"]`);
+            if (ativo) {
+              link.setAttribute("aria-current", "page");
+            } else {
+              link.removeAttribute("aria-current");
+            }
+          });
+        }
+
+        links.forEach((link) => {
+          link.addEventListener("click", (event) => {
+            event.preventDefault();
+            const nome = link.dataset.coopsTab;
+            mostrarAba(nome);
+            history.replaceState(null, "", "#" + nome);
+          });
+        });
+
+        const abaInicial = window.location.hash.slice(1);
+        mostrarAba(panels[abaInicial] ? abaInicial : "mural");
+      })();
     </script>
   </body>
 </html>

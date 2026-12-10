@@ -1,6 +1,10 @@
 package com.NexGen.nutriiftm.controller;
 
 import com.NexGen.nutriiftm.model.TabelaNutricional;
+import com.NexGen.nutriiftm.model.Cooperativa;
+import com.NexGen.nutriiftm.model.Usuario;
+import com.NexGen.nutriiftm.config.CsrfTokenService;
+import com.NexGen.nutriiftm.repository.CooperativaRepository;
 import com.NexGen.nutriiftm.repository.UsuarioRepository;
 import com.NexGen.nutriiftm.security.RotuloAuthorizationService;
 import com.NexGen.nutriiftm.service.ElementoService;
@@ -33,7 +37,9 @@ public class TabelaNutricionalController {
     private final ElementoService elementoService;
     private final UnidadeMedidaService unidadeService;
     private final UsuarioRepository usuarioRepository;
+    private final CooperativaRepository cooperativaRepository;
     private final RotuloAuthorizationService rotuloAuthorizationService;
+    private final CsrfTokenService csrfTokenService;
 
     // =========================
     // LISTAR
@@ -60,8 +66,18 @@ public class TabelaNutricionalController {
     // =========================
 
     @GetMapping("/inserir")
-    public String formInserir(Model model) {
+    public String formInserir(
+            @RequestParam(required = false) Long cooperativaId,
+            HttpServletRequest request,
+            Model model) {
+        Cooperativa cooperativa = cooperativaDaRequisicao(cooperativaId, request);
+        HttpSession session = request.getSession(false);
+        if (session == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
         model.addAttribute("tabela", new TabelaNutricional());
+        model.addAttribute("cooperativa", cooperativa);
+        model.addAttribute("csrfToken", csrfTokenService.tokenFor(session));
         model.addAttribute("produtos", produtoService.listarTodos());
         model.addAttribute("unidades", unidadeService.listarTodos());
         model.addAttribute("elementos", elementoService.listarTodos());
@@ -106,6 +122,9 @@ public class TabelaNutricionalController {
             @RequestParam(required = false)
             Double tabVD,
 
+            @RequestParam(required = false)
+            Long cooperativaId,
+
             HttpServletRequest request
     ) {
         boolean isInsert = (tabCodigo == null);
@@ -128,9 +147,13 @@ public class TabelaNutricionalController {
 
         if (isInsert) {
             HttpSession session = request.getSession(false);
-            if (session != null && session.getAttribute("uid") instanceof String uid) {
-                t.setUsuario(usuarioRepository.findByFirebaseUid(uid)
-                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED)));
+            if (session == null || !(session.getAttribute("uid") instanceof String uid)) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+            }
+            t.setUsuario(usuarioRepository.findByFirebaseUid(uid)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED)));
+            if (cooperativaId != null) {
+                t.setCooperativa(cooperativaDaRequisicao(cooperativaId, request));
             }
         }
 
@@ -182,11 +205,37 @@ public class TabelaNutricionalController {
     // =========================
 
     @GetMapping("/visualizar/{id}")
-    public String visualizarRotulo(@PathVariable Long id, Model model) {
+    public String visualizarRotulo(
+            @PathVariable Long id,
+            @RequestParam(required = false) Long cooperativaId,
+            HttpServletRequest request,
+            Model model) {
         TabelaNutricional tabela = tabelaService.buscarPorId(id);
+        if (cooperativaId != null) {
+            Cooperativa cooperativa = cooperativaDaRequisicao(cooperativaId, request);
+            if (tabela.getCooperativa() == null
+                    || !tabela.getCooperativa().getCooCodigo().equals(cooperativa.getCooCodigo())) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+            }
+        }
         model.addAttribute("tabela", tabela);
         model.addAttribute("elementos", tabela.getTneElementos());
+        model.addAttribute("cooperativaId", cooperativaId);
         return "visualizarTabela";
+    }
+
+    private Cooperativa cooperativaDaRequisicao(Long cooperativaId, HttpServletRequest request) {
+        if (cooperativaId == null) {
+            return null;
+        }
+        HttpSession session = request.getSession(false);
+        if (session == null || !(session.getAttribute("uid") instanceof String uid)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        Usuario usuario = usuarioRepository.findByFirebaseUid(uid)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        return cooperativaRepository.findVisivelParaUsuario(cooperativaId, usuario.getUsuCodigo())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     // =========================

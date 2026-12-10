@@ -221,7 +221,10 @@
     </div>
 
     <div class="mt-4 d-flex gap-2">
-        <a th:href="@{/tabela}" class="btn btn-secondary">Voltar</a>
+        <a th:if="${cooperativaId != null}"
+           th:href="|/minhas-cooperativas/${cooperativaId}#rotulos|"
+           class="btn btn-secondary">Voltar para a cooperativa</a>
+        <a th:if="${cooperativaId == null}" th:href="@{/tabela}" class="btn btn-secondary">Voltar</a>
         <a th:href="@{/tabela/gerar-pdf/{id}(id=${tabela.tabCodigo})}" class="btn btn-primary">Gerar PDF</a>
     </div>
 

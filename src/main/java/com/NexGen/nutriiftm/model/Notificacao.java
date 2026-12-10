@@ -52,6 +52,9 @@ public class Notificacao {
     @Column(name = "not_lida", nullable = false)
     private boolean lida;
 
+    @Column(name = "not_mensagem", length = 1000)
+    private String mensagem;
+
     @Column(name = "not_criada_em", nullable = false)
     private LocalDateTime criadaEm;
 
@@ -64,7 +67,8 @@ public class Notificacao {
 
     public enum Tipo {
         NOVO_SEGUIDOR,
-        CONVITE_COOPERATIVA
+        CONVITE_COOPERATIVA,
+        MENSAGEM_COOPERATIVA
     }
 
     public enum StatusConvite {

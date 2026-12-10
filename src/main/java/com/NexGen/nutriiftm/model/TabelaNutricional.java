@@ -34,6 +34,10 @@ public class TabelaNutricional {
     @JoinColumn(name = "usu_codigo")
     private Usuario usuario;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "coo_codigo")
+    private Cooperativa cooperativa;
+
     @Column(name = "tabValorEnergetico")
     private Double tabValorEnergetico;
 

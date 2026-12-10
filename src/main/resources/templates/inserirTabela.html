@@ -18,6 +18,10 @@
         @RequestParam do TabelaNutricionalController.salvar().
     -->
     <form th:action="@{/tabela/salvar}" method="post" class="needs-validation" novalidate>
+        <input type="hidden" name="_csrf" th:value="${csrfToken}">
+        <input type="hidden" name="cooperativaId"
+               th:if="${cooperativa != null}"
+               th:value="${cooperativa.cooCodigo}">
 
         <div class="mb-3">
             <label class="form-label">Produto *</label>
@@ -124,7 +128,11 @@
 
         <div class="mt-4">
             <button type="submit" class="btn btn-success">Inserir</button>
-            <a th:href="@{/tabela}" class="btn btn-secondary ms-2">Voltar</a>
+            <a th:if="${cooperativa != null}"
+               th:href="|/minhas-cooperativas/${cooperativa.cooCodigo}#rotulos|"
+               class="btn btn-secondary ms-2">Voltar</a>
+            <a th:if="${cooperativa == null}" th:href="@{/tabela}"
+               class="btn btn-secondary ms-2">Voltar</a>
         </div>
 
     </form>
