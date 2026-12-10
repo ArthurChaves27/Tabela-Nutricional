@@ -11,6 +11,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import com.NexGen.nutriiftm.model.Notificacao;
+import com.NexGen.nutriiftm.repository.NotificacaoRepository;
+import lombok.Getter;
 
 import java.io.IOException;
 import java.time.format.DateTimeFormatter;
@@ -33,18 +36,32 @@ public class PerfilService {
     private final TabelaNutricionalService tabelaNutricionalService;
     private final FotoStorageService fotoStorageService;
 
+    private final NotificacaoRepository notificacaoRepository;
+
+    private static final DateTimeFormatter DATA_NOTIFICACAO_FORMAT =
+    DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+
+    @Getter
+    @RequiredArgsConstructor
+    public static class NotificacaoResumo {
+        private final Notificacao notificacao;
+        private final String mensagem;
+        private final String dataFormatada;
+    }
     /** Tudo que a página de perfil precisa, já calculado dentro da transação. */
     public record PerfilView(
-            Usuario usuarioPerfil,
-            boolean proprioPerfil,
-            List<TabelaNutricional> rotulos,
-            Set<Long> seguindoIds,
-            Page<Usuario> pessoasPage,
-            int totalRotulos,
-            int totalSeguindo,
-            int totalSeguidores,
-            String membroDesde) {
-    }
+        Usuario usuarioPerfil,
+        boolean proprioPerfil,
+        List<TabelaNutricional> rotulos,
+        Set<Long> seguindoIds,
+        Page<Usuario> pessoasPage,
+        int totalRotulos,
+        int totalSeguindo,
+        int totalSeguidores,
+        String membroDesde,
+        List<NotificacaoResumo> notificacoes,
+        long notificacoesNaoLidas) {
+}
 
     /**
      * Carrega o perfil para exibição.
@@ -82,13 +99,25 @@ public class PerfilService {
         String membroDesde = perfil.getCriadoEm() == null
                 ? ""
                 : perfil.getCriadoEm().toLocalDate().format(DATA_MEMBRO_FORMAT);
-
+        List<NotificacaoResumo> notificacoes = List.of();
+        long naoLidas = 0;
+        if (proprio) {
+            notificacoes = notificacaoRepository
+                    .findTop100ByDestinatarioUsuCodigoOrderByCriadaEmDesc(perfil.getUsuCodigo())
+                    .stream()
+                    .map(n -> new NotificacaoResumo(n, montarMensagem(n),
+                            n.getCriadaEm() == null ? "" : n.getCriadaEm().format(DATA_NOTIFICACAO_FORMAT)))
+                    .toList();
+            naoLidas = notificacaoRepository.countByDestinatarioUsuCodigoAndLidaFalse(perfil.getUsuCodigo());
+        }
         return Optional.of(new PerfilView(
-                perfil, proprio, rotulos, seguindoIds, pessoas,
-                rotulos.size(),
-                perfil.getSeguindo().size(),     // inicializa as coleções dentro da transação
-                perfil.getSeguidores().size(),
-                membroDesde));
+        perfil, proprio, rotulos, seguindoIds, pessoas,
+        rotulos.size(),
+        perfil.getSeguindo().size(),
+        perfil.getSeguidores().size(),
+        membroDesde,
+        notificacoes,
+        naoLidas));
     }
 
     /**
@@ -156,5 +185,18 @@ public class PerfilService {
             usuario.getSeguindo().removeIf(p -> p.getUsuCodigo().equals(idSeguido));
             usuarioRepository.save(usuario);
         });
+    }
+    
+    private String montarMensagem(Notificacao n) {
+      String quem = nomeExibicao(n.getRemetente());
+      return switch (n.getTipo()) {
+          case NOVO_SEGUIDOR -> quem + " começou a seguir você.";
+          case CONVITE_COOPERATIVA -> quem + " convidou você para a cooperativa "
+                  + (n.getCooperativa() != null ? n.getCooperativa().getCooNome() : "(indisponível)") + ".";
+      };
+    } 
+
+    private String nomeExibicao(Usuario u) {
+        return u.getNome() != null && !u.getNome().isBlank() ? u.getNome() : u.getEmail();
     }
 }
