@@ -34,8 +34,47 @@
         <a th:if="${usuarioLogado == null}"
            th:href="@{/login}" href="/login" class="nav-btn">Entrar</a>
 
-        <!-- LOGADO: avatar + dropdown -->
-        <div th:if="${usuarioLogado != null}" class="idx-user-wrap" id="idxUserWrap">
+        <!-- LOGADO: notificações + avatar -->
+        <div th:if="${usuarioLogado != null}" class="idx-actions">
+          <div class="idx-notification-wrap" id="idxNotificationWrap">
+            <button type="button"
+                    class="idx-notification-btn"
+                    th:classappend="${notificacoesNaoLidasHeader > 0 ? 'has-unread' : ''}"
+                    id="idxNotificationBtn"
+                    aria-label="Notificações"
+                    onclick="idxToggleNotifications()">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+                <path d="M10 21h4"/>
+              </svg>
+              <span class="idx-notification-badge"
+                    th:if="${notificacoesNaoLidasHeader > 0}"
+                    th:text="${notificacoesNaoLidasHeader}">0</span>
+            </button>
+            <div class="idx-notification-dropdown" id="idxNotificationMenu">
+              <div class="idx-notification-title">Notificações</div>
+              <a th:each="notificacao : ${notificacoesHeader}"
+                 th:href="@{/perfil(aba='notificacoes')}"
+                 th:classappend="${!notificacao.lida ? ' unread' : ''}"
+                 class="idx-notification-preview">
+                <span th:if="${notificacao.tipo.name() == 'NOVO_SEGUIDOR'}"
+                      th:text="${(notificacao.remetente.nome ?: notificacao.remetente.email) + ' começou a seguir você.'}"></span>
+                <span th:if="${notificacao.tipo.name() == 'CONVITE_COOPERATIVA'}"
+                      th:text="${'Convite para participar de ' + (notificacao.cooperativa != null ? notificacao.cooperativa.cooNome : 'uma cooperativa') + '.'}"></span>
+                <span th:if="${notificacao.tipo.name() == 'MENSAGEM_COOPERATIVA'}"
+                      th:text="${'Nova atividade em ' + (notificacao.cooperativa != null ? notificacao.cooperativa.cooNome : 'sua cooperativa') + '.'}"></span>
+                <span th:if="${notificacao.tipo.name() == 'EVENTO_COOPERATIVA'}"
+                      th:text="${notificacao.mensagem}"></span>
+              </a>
+              <p class="idx-notification-empty"
+                 th:if="${#lists.isEmpty(notificacoesHeader)}">Nenhuma notificação.</p>
+              <a th:href="@{/perfil(aba='notificacoes')}" class="idx-notification-view-all">
+                Ver todas as notificações
+              </a>
+            </div>
+          </div>
+
+          <div class="idx-user-wrap" id="idxUserWrap">
           <button class="idx-avatar-btn" id="idxUserBtn" onclick="idxToggleUserMenu()">
             <img th:src="${usuarioLogado.fotoUrl} ?: @{/images/avatar.png}"
                  src="/images/avatar.png" alt="Foto do usuário"/>
@@ -47,17 +86,55 @@
             </div>
             <div class="idx-user-divider"></div>
             <a th:href="@{/tabela}" class="idx-user-item">Meus Rótulos</a>
-            <a href="#" class="idx-user-item">Perfil</a>
+            <a th:href="@{/perfil}" href="/perfil" class="idx-user-item">Perfil</a>
             <a th:href="@{/recuperar-senha}" class="idx-user-item">Alterar senha</a>
             <div class="idx-user-divider"></div>
             <a href="#" id="idxLogoutBtn" class="idx-user-item idx-user-item-logout">Logout</a>
           </div>
+        </div>
         </div>
       </div>
     </nav>
 
     <style>
       .idx-user-wrap { position: relative; }
+      .idx-actions { display: flex; align-items: center; gap: 10px; }
+      .idx-notification-wrap { position: relative; }
+      .idx-notification-btn {
+        position: relative; width: 38px; height: 38px; border-radius: 50%;
+        border: 1px solid rgba(255,255,255,0.55); background: rgba(255,255,255,0.12);
+        color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      }
+      .idx-notification-btn.has-unread { background: #81b622; border-color: #81b622; }
+      .idx-notification-btn svg {
+        width: 19px; height: 19px; fill: none; stroke: currentColor;
+        stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+      }
+      .idx-notification-badge {
+        position: absolute; top: -6px; right: -7px; min-width: 20px; height: 20px;
+        padding: 0 5px; border: 2px solid #fff; border-radius: 999px;
+        background: #2d5e1a; color: #fff; font-size: 10px; font-weight: 700;
+        line-height: 16px; text-align: center;
+      }
+      .idx-notification-dropdown {
+        display: none; position: absolute; top: calc(100% + 10px); right: 0;
+        width: min(370px, calc(100vw - 24px)); background: #fff; border-radius: 14px;
+        overflow: hidden; box-shadow: 0 12px 32px rgba(0,0,0,0.18);
+        z-index: 1100; font-family: 'Inter', sans-serif;
+      }
+      .idx-notification-dropdown.open { display: block; }
+      .idx-notification-title { padding: 14px 16px 10px; font-size: 14px; font-weight: 700; color: #1A1512; }
+      .idx-notification-preview {
+        display: block; padding: 11px 16px; border-top: 1px solid rgba(0,0,0,0.06);
+        color: #1A1512; font-size: 12px; line-height: 1.45; text-decoration: none;
+      }
+      .idx-notification-preview:hover { background: rgba(129,182,34,0.09); }
+      .idx-notification-preview.unread { background: rgba(129,182,34,0.08); font-weight: 600; }
+      .idx-notification-empty { margin: 0; padding: 18px 16px; color: #777; font-size: 13px; text-align: center; }
+      .idx-notification-view-all {
+        display: block; padding: 13px 16px; border-top: 1px solid rgba(0,0,0,0.08);
+        color: #2d5e1a; font-size: 13px; font-weight: 700; text-align: center; text-decoration: none;
+      }
       .idx-avatar-btn {
         width: 38px; height: 38px; border-radius: 50%;
         border: 2px solid rgba(255,255,255,0.6);
@@ -90,10 +167,37 @@
       function idxToggleUserMenu() {
         document.getElementById('idxUserMenu').classList.toggle('open');
       }
+      function idxToggleNotifications() {
+        document.getElementById('idxNotificationMenu').classList.toggle('open');
+        idxMarkNotificationsRead();
+      }
+      async function idxMarkNotificationsRead() {
+        var button = document.getElementById('idxNotificationBtn');
+        if (!button || !button.classList.contains('has-unread')) return;
+        try {
+          var response = await fetch('/perfil/notificacoes/marcar-lidas', {
+            method: 'POST',
+            headers: {
+              'X-CSRF-TOKEN': /*[[${csrfTokenHeader}]]*/ '',
+              'X-Requested-With': 'XMLHttpRequest'
+            }
+          });
+          if (!response.ok) return;
+          button.classList.remove('has-unread');
+          var badge = button.querySelector('.idx-notification-badge');
+          if (badge) badge.remove();
+        } catch (error) {
+          console.error('Não foi possível marcar as notificações como lidas.', error);
+        }
+      }
       document.addEventListener('click', function (e) {
         if (!e.target.closest('#idxUserWrap')) {
           var m = document.getElementById('idxUserMenu');
           if (m) m.classList.remove('open');
+        }
+        if (!e.target.closest('#idxNotificationWrap')) {
+          var notificationMenu = document.getElementById('idxNotificationMenu');
+          if (notificationMenu) notificationMenu.classList.remove('open');
         }
       });
       var idxLogoutBtn = document.getElementById('idxLogoutBtn');

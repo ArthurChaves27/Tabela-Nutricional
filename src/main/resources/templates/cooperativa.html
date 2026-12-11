@@ -71,13 +71,42 @@
              data-auto-dismiss role="status" th:text="${participantesSucesso}"></div>
         <div th:if="${participantesErro}" class="coops-alert coops-alert-error"
              data-auto-dismiss role="alert" th:text="${participantesErro}"></div>
+        <div th:if="${agendaSucesso}" class="coops-alert coops-alert-success"
+             data-auto-dismiss role="status" th:text="${agendaSucesso}"></div>
+        <div th:if="${agendaErro}" class="coops-alert coops-alert-error"
+             data-auto-dismiss role="alert" th:text="${agendaErro}"></div>
+        <div th:if="${documentosSucesso}" class="coops-alert coops-alert-success"
+             data-auto-dismiss role="status" th:text="${documentosSucesso}"></div>
+        <div th:if="${documentosErro}" class="coops-alert coops-alert-error"
+             data-auto-dismiss role="alert" th:text="${documentosErro}"></div>
       </div>
 
       <div class="coops-detail-layout">
         <nav class="coops-detail-nav" aria-label="Seções da cooperativa">
-          <a href="#mural" data-coops-tab="mural" aria-current="page">Mural</a>
-          <a href="#participantes" data-coops-tab="participantes">Participantes</a>
-          <a href="#rotulos" data-coops-tab="rotulos">Rótulos</a>
+          <a href="#mural" data-coops-tab="mural" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 3V5Z"/><path d="M8 9h8M8 12h5"/></svg>
+            Mural
+          </a>
+          <a href="#participantes" data-coops-tab="participantes">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 19c0-4 2-6 6-6s6 2 6 6M16 5c2 0 3 1 3 3s-1 3-3 3M17 14c2 1 3 3 3 5"/></svg>
+            Produtores
+          </a>
+          <a href="#rotulos" data-coops-tab="rotulos">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>
+            Rótulos
+          </a>
+          <a href="#agenda" data-coops-tab="agenda">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="M8 14h3v3H8z"/></svg>
+            Agenda
+          </a>
+          <a href="#documentos" data-coops-tab="documentos">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l4 4v16H6z"/><path d="M15 2v5h5M9 12h7M9 16h7"/></svg>
+            Documentos
+          </a>
+          <a href="#configuracoes" data-coops-tab="configuracoes">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.4 1a8 8 0 0 0-1.7-1L14.5 3h-5L9 6a8 8 0 0 0-1.7 1l-2.4-1-2 3.4L5 11a7 7 0 0 0 0 2l-2.1 1.5 2 3.4 2.4-1a8 8 0 0 0 1.7 1l.5 3h5l.4-3a8 8 0 0 0 1.7-1l2.4 1 2-3.4L19 13a7 7 0 0 0 0-1Z"/></svg>
+            Configurações
+          </a>
         </nav>
 
         <section
@@ -200,6 +229,7 @@
               </div>
               <div class="coops-participant-actions">
                 <a
+                  th:if="${participante.usuCodigo != usuarioLogadoId}"
                   th:href="@{/perfil/{id}(id=${participante.usuCodigo})}"
                   class="coops-profile-link"
                 >
@@ -226,7 +256,7 @@
                 </span>
               </div>
               <form
-                th:if="${ehDono}"
+                th:if="${ehDono and participante.usuCodigo != usuarioLogadoId}"
                 class="coops-activity-form"
                 th:action="@{/minhas-cooperativas/{id}/participantes/{participanteId}/atividades(id=${cooperativa.cooCodigo}, participanteId=${participante.usuCodigo})}"
                 method="post"
@@ -279,20 +309,6 @@
             </p>
           </section>
 
-          <section th:if="${ehDono}" class="coops-danger-zone">
-            <div>
-              <h3>Excluir cooperativa</h3>
-              <p>Esta ação remove a cooperativa, seus participantes e mensagens.</p>
-            </div>
-            <form
-              th:action="@{/minhas-cooperativas/{id}/excluir(id=${cooperativa.cooCodigo})}"
-              method="post"
-              onsubmit="return confirm('Excluir esta cooperativa? Essa ação não pode ser desfeita.');"
-            >
-              <input type="hidden" name="_csrf" th:value="${csrfToken}" />
-              <button type="submit">Excluir cooperativa</button>
-            </form>
-          </section>
         </section>
 
         <section
@@ -341,6 +357,144 @@
           </div>
           <p class="coops-empty" th:if="${#lists.isEmpty(rotulos)}">
             Ainda não há rótulos compartilhados nesta cooperativa.
+          </p>
+        </section>
+
+        <section
+          id="agenda"
+          class="coops-detail-panel"
+          aria-label="Agenda da cooperativa"
+          hidden
+        >
+          <div class="coops-panel-heading">
+            <div>
+              <h2>Agenda e eventos</h2>
+              <p>Os participantes recebem uma notificação no perfil no dia do evento.</p>
+            </div>
+          </div>
+
+          <form
+            th:if="${ehDono}"
+            class="coops-management-form"
+            th:action="@{/minhas-cooperativas/{id}/eventos(id=${cooperativa.cooCodigo})}"
+            method="post"
+          >
+            <input type="hidden" name="_csrf" th:value="${csrfToken}" />
+            <label for="eventoTitulo">Título do evento</label>
+            <input id="eventoTitulo" name="titulo" maxlength="150" required />
+            <label for="eventoDataHora">Data e hora</label>
+            <input id="eventoDataHora" name="dataHora" type="datetime-local" required />
+            <label for="eventoDescricao">Descrição</label>
+            <textarea id="eventoDescricao" name="descricao" maxlength="1000" rows="3"></textarea>
+            <button type="submit">Registrar evento</button>
+          </form>
+
+          <div class="coops-card-list">
+            <article class="coops-resource-card" th:each="evento : ${eventos}">
+              <div>
+                <time th:text="${#temporals.format(evento.dataHora, 'dd/MM/yyyy HH:mm')}"></time>
+                <h3 th:text="${evento.titulo}">Evento</h3>
+                <p th:text="${evento.descricao ?: 'Sem descrição.'}">Descrição</p>
+              </div>
+              <form
+                th:if="${ehDono}"
+                th:action="@{/minhas-cooperativas/{id}/eventos/{eventoId}/excluir(id=${cooperativa.cooCodigo}, eventoId=${evento.codigo})}"
+                method="post"
+              >
+                <input type="hidden" name="_csrf" th:value="${csrfToken}" />
+                <button type="submit" class="coops-remove-button">Excluir</button>
+              </form>
+            </article>
+          </div>
+          <p class="coops-empty" th:if="${#lists.isEmpty(eventos)}">
+            Ainda não há eventos registrados.
+          </p>
+        </section>
+
+        <section
+          id="documentos"
+          class="coops-detail-panel"
+          aria-label="Documentos da cooperativa"
+          hidden
+        >
+          <div class="coops-panel-heading">
+            <div>
+              <h2>Documentos</h2>
+              <p>Estatutos, atas e outros documentos da cooperativa.</p>
+            </div>
+          </div>
+
+          <form
+            th:if="${ehDono}"
+            class="coops-management-form"
+            th:action="@{/minhas-cooperativas/{id}/documentos(id=${cooperativa.cooCodigo})}"
+            method="post"
+          >
+            <input type="hidden" name="_csrf" th:value="${csrfToken}" />
+            <label for="documentoNome">Nome do documento</label>
+            <input id="documentoNome" name="nome" maxlength="150" required />
+            <label for="documentoUrl">Link do documento</label>
+            <input id="documentoUrl" name="url" type="url" maxlength="1000" required
+                   placeholder="https://..." />
+            <label for="documentoDescricao">Descrição</label>
+            <textarea id="documentoDescricao" name="descricao" maxlength="500" rows="2"></textarea>
+            <button type="submit">Adicionar documento</button>
+          </form>
+
+          <div class="coops-card-list">
+            <article class="coops-resource-card" th:each="documento : ${documentos}">
+              <div>
+                <h3 th:text="${documento.nome}">Documento</h3>
+                <p th:text="${documento.descricao ?: 'Documento da cooperativa.'}">Descrição</p>
+              </div>
+              <div class="coops-resource-actions">
+                <a th:href="${documento.url}" target="_blank" rel="noopener noreferrer">
+                  Abrir documento
+                </a>
+                <form
+                  th:if="${ehDono}"
+                  th:action="@{/minhas-cooperativas/{id}/documentos/{documentoId}/excluir(id=${cooperativa.cooCodigo}, documentoId=${documento.codigo})}"
+                  method="post"
+                >
+                  <input type="hidden" name="_csrf" th:value="${csrfToken}" />
+                  <button type="submit" class="coops-remove-button">Excluir</button>
+                </form>
+              </div>
+            </article>
+          </div>
+          <p class="coops-empty" th:if="${#lists.isEmpty(documentos)}">
+            Ainda não há documentos cadastrados.
+          </p>
+        </section>
+
+        <section
+          id="configuracoes"
+          class="coops-detail-panel"
+          aria-label="Configurações da cooperativa"
+          hidden
+        >
+          <div class="coops-panel-heading">
+            <div>
+              <h2>Configurações</h2>
+              <p>Gerencie opções administrativas da cooperativa.</p>
+            </div>
+          </div>
+          <section th:if="${ehDono}" class="coops-danger-zone">
+            <div>
+              <h3>Excluir cooperativa</h3>
+              <p>Esta ação remove a cooperativa, participantes, eventos, documentos e mensagens.</p>
+            </div>
+            <form
+              th:action="@{/minhas-cooperativas/{id}/excluir(id=${cooperativa.cooCodigo})}"
+              method="post"
+              onsubmit="return confirm('Excluir esta cooperativa? Essa ação não pode ser desfeita.');"
+            >
+              <input type="hidden" name="_csrf" th:value="${csrfToken}" />
+              <button type="submit">Excluir cooperativa</button>
+            </form>
+          </section>
+          <p th:if="${!ehDono}" class="coops-empty">
+            Somente o administrador pode alterar as configurações.
           </p>
         </section>
       </div>
@@ -516,6 +670,9 @@
           mural: document.getElementById("mural"),
           participantes: document.getElementById("participantes"),
           rotulos: document.getElementById("rotulos"),
+          agenda: document.getElementById("agenda"),
+          documentos: document.getElementById("documentos"),
+          configuracoes: document.getElementById("configuracoes"),
         };
 
         function mostrarAba(nome) {

@@ -68,7 +68,8 @@ public class Notificacao {
     public enum Tipo {
         NOVO_SEGUIDOR,
         CONVITE_COOPERATIVA,
-        MENSAGEM_COOPERATIVA
+        MENSAGEM_COOPERATIVA,
+        EVENTO_COOPERATIVA
     }
 
     public enum StatusConvite {

@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -34,7 +35,6 @@ import java.util.Locale;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 @Controller
 @RequiredArgsConstructor
@@ -179,16 +179,23 @@ public class PerfilController {
 
     @PostMapping("/perfil/notificacoes/marcar-lidas")
     @Transactional
-    public String marcarNotificacoesComoLidas(HttpServletRequest request) {
+    public ResponseEntity<Void> marcarNotificacoesComoLidas(
+            HttpServletRequest request,
+            @RequestHeader(value = "X-Requested-With", required = false) String requestedWith) {
         Usuario usuario = usuarioDaSessao(request);
         if (usuario == null) {
-            return "redirect:/login";
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
         List<Notificacao> naoLidas =
                 notificacaoRepository.findAllByDestinatarioUsuCodigoAndLidaFalse(usuario.getUsuCodigo());
         naoLidas.forEach(notificacao -> notificacao.setLida(true));
         notificacaoRepository.saveAll(naoLidas);
-        return "redirect:/perfil?aba=notificacoes";
+        if ("XMLHttpRequest".equals(requestedWith)) {
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.status(HttpStatus.FOUND)
+                .header("Location", "/perfil?aba=notificacoes")
+                .build();
     }
 
     @PostMapping("/perfil/notificacoes/{id}/responder")
@@ -245,9 +252,8 @@ public class PerfilController {
                 && usuarioPerfil.getUsuCodigo().equals(usuarioLogado.getUsuCodigo());
         Set<Long> seguindoIds = usuarioLogado == null
                 ? Set.of()
-                : usuarioLogado.getSeguindo().stream()
-                        .map(Usuario::getUsuCodigo)
-                        .collect(Collectors.toCollection(HashSet::new));
+                : new HashSet<>(usuarioRepository.findIdsSeguidosPorUsuario(
+                        usuarioLogado.getUsuCodigo()));
 
         model.addAttribute("usuarioPerfil", usuarioPerfil);
         model.addAttribute("proprioPerfil", proprioPerfil);
@@ -298,16 +304,16 @@ public class PerfilController {
         if (notificacao.getTipo() == Notificacao.Tipo.NOVO_SEGUIDOR) {
             return nomeRemetente + " começou a seguir você.";
         }
-        if (notificacao.getTipo() == Notificacao.Tipo.MENSAGEM_COOPERATIVA) {
-            String nomeCooperativa = notificacao.getCooperativa() == null
-                    ? "uma cooperativa"
-                    : notificacao.getCooperativa().getCooNome();
-            return nomeRemetente + " enviou uma atividade em " + nomeCooperativa + ": "
-                    + notificacao.getMensagem();
-        }
         String nomeCooperativa = notificacao.getCooperativa() == null
                 ? "uma cooperativa"
                 : notificacao.getCooperativa().getCooNome();
+        if (notificacao.getTipo() == Notificacao.Tipo.MENSAGEM_COOPERATIVA) {
+            return nomeRemetente + " enviou uma atividade em " + nomeCooperativa + ": "
+                    + notificacao.getMensagem();
+        }
+        if (notificacao.getTipo() == Notificacao.Tipo.EVENTO_COOPERATIVA) {
+            return "Evento em " + nomeCooperativa + ": " + notificacao.getMensagem();
+        }
         return nomeRemetente + " convidou você para " + nomeCooperativa + ".";
     }
 
@@ -319,14 +325,14 @@ public class PerfilController {
         if (session == null || !(session.getAttribute("uid") instanceof String uid)) {
             return null;
         }
-
-        private String retornoSeguro(String retorno, String padrao) {
-            if (retorno != null && retorno.matches("^/minhas-cooperativas/[0-9]+#participantes$")) {
-                return "redirect:" + retorno;
-            }
-            return "redirect:" + padrao;
-        }
         return usuarioRepository.findProfileByFirebaseUid(uid).orElse(null);
+    }
+
+    private String retornoSeguro(String retorno, String padrao) {
+        if (retorno != null && retorno.matches("^/minhas-cooperativas/[0-9]+#participantes$")) {
+            return "redirect:" + retorno;
+        }
+        return "redirect:" + padrao;
     }
 
     private boolean fotoPertenceAoUsuario(String photoUrl, String uid) {

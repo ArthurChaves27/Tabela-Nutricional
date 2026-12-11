@@ -247,6 +247,100 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
+    .nutri-nav .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .nutri-nav .notification-btn {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border: 1px solid rgba(61,122,34,0.18);
+      border-radius: 50%;
+      background: #fff;
+      color: #2d5e1a;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .18s, border-color .18s;
+    }
+    .nutri-nav .notification-btn.has-unread {
+      background: #2d5e1a;
+      border-color: #2d5e1a;
+      color: #fff;
+    }
+    .nutri-nav .notification-btn svg {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .nutri-nav .notification-badge {
+      position: absolute;
+      top: -5px;
+      right: -6px;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border: 2px solid #fff;
+      border-radius: 999px;
+      background: #81b622;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 16px;
+      text-align: center;
+    }
+    .nutri-nav .notification-dropdown {
+      right: 0;
+      left: auto;
+      width: min(370px, calc(100vw - 24px));
+      padding: 0;
+      overflow: hidden;
+    }
+    .nutri-nav .notification-dropdown-header {
+      padding: 14px 16px 10px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .nutri-nav .notification-preview {
+      display: block;
+      padding: 11px 16px;
+      border-top: 1px solid rgba(0,0,0,0.06);
+      color: #1A1512;
+      font-size: 12px;
+      line-height: 1.45;
+      text-decoration: none;
+    }
+    .nutri-nav .notification-preview:hover {
+      background: rgba(129,182,34,0.09);
+    }
+    .nutri-nav .notification-preview.unread {
+      background: rgba(129,182,34,0.08);
+      font-weight: 600;
+    }
+    .nutri-nav .notification-preview-empty {
+      padding: 18px 16px;
+      color: #777;
+      font-size: 13px;
+      text-align: center;
+    }
+    .nutri-nav .notification-view-all {
+      display: block;
+      padding: 13px 16px;
+      border-top: 1px solid rgba(0,0,0,0.08);
+      color: #2d5e1a;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      text-decoration: none;
+    }
   </style>
 
   <nav class="nutri-nav">
@@ -315,8 +409,48 @@
 
     </div>
 
-    <!-- ── LOGADO: avatar + dropdown usuário ── -->
-    <div class="dropdown-wrap" id="userWrap" th:if="${usuarioLogado != null}">
+    <!-- ── LOGADO: notificações + avatar ── -->
+    <div class="nav-actions" th:if="${usuarioLogado != null}">
+      <div class="dropdown-wrap" id="notificationWrap">
+        <button type="button"
+                class="notification-btn"
+                th:classappend="${notificacoesNaoLidasHeader > 0 ? 'has-unread' : ''}"
+                id="notificationBtn"
+                aria-label="Notificações"
+                aria-expanded="false"
+                onclick="nutriToggle('notificationMenu', 'notificationBtn')">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+            <path d="M10 21h4"/>
+          </svg>
+          <span class="notification-badge"
+                th:if="${notificacoesNaoLidasHeader > 0}"
+                th:text="${notificacoesNaoLidasHeader}">0</span>
+        </button>
+        <div class="dropdown-menu notification-dropdown" id="notificationMenu">
+          <div class="notification-dropdown-header">Notificações</div>
+          <a th:each="notificacao : ${notificacoesHeader}"
+             th:href="@{/perfil(aba='notificacoes')}"
+             th:classappend="${!notificacao.lida ? ' unread' : ''}"
+             class="notification-preview">
+            <span th:if="${notificacao.tipo.name() == 'NOVO_SEGUIDOR'}"
+                  th:text="${(notificacao.remetente.nome ?: notificacao.remetente.email) + ' começou a seguir você.'}"></span>
+            <span th:if="${notificacao.tipo.name() == 'CONVITE_COOPERATIVA'}"
+                  th:text="${'Convite para participar de ' + (notificacao.cooperativa != null ? notificacao.cooperativa.cooNome : 'uma cooperativa') + '.'}"></span>
+            <span th:if="${notificacao.tipo.name() == 'MENSAGEM_COOPERATIVA'}"
+                  th:text="${'Nova atividade em ' + (notificacao.cooperativa != null ? notificacao.cooperativa.cooNome : 'sua cooperativa') + '.'}"></span>
+            <span th:if="${notificacao.tipo.name() == 'EVENTO_COOPERATIVA'}"
+                  th:text="${notificacao.mensagem}"></span>
+          </a>
+          <p class="notification-preview-empty"
+             th:if="${#lists.isEmpty(notificacoesHeader)}">Nenhuma notificação.</p>
+          <a th:href="@{/perfil(aba='notificacoes')}" class="notification-view-all">
+            Ver todas as notificações
+          </a>
+        </div>
+      </div>
+
+      <div class="dropdown-wrap" id="userWrap">
       <button class="avatar-btn" id="userBtn" onclick="nutriToggle('userMenu', 'userBtn')">
         <img th:src="${usuarioLogado.fotoUrl} ?: @{/images/avatar.png}"
              src="/images/avatar.png"
@@ -379,6 +513,7 @@
         </a>
       </div>
     </div>
+    </div>
 
     <!-- ── DESLOGADO: botão Entrar ── -->
     <a th:if="${usuarioLogado == null}" th:href="@{/login}" class="nav-entrar-btn">Entrar</a>
@@ -397,6 +532,9 @@
       // Abre o clicado se estava fechado
       if (!isOpen) {
         clickedMenu.classList.add('open');
+        if (menuId === 'notificationMenu') {
+          marcarNotificacoesComoLidas();
+        }
         if (btnId === 'manageBtn') {
           document.getElementById('manageBtn').classList.add('open');
         }
@@ -405,9 +543,31 @@
 
     // Fecha ao clicar fora
     document.addEventListener('click', function(e) {
-      if (!e.target.closest('#manageWrap') && !e.target.closest('#userWrap')) {
+      if (!e.target.closest('#manageWrap') && !e.target.closest('#userWrap')
+          && !e.target.closest('#notificationWrap')) {
         document.querySelectorAll('.nutri-nav .dropdown-menu').forEach(m => m.classList.remove('open'));
         document.querySelectorAll('.nutri-nav .manage-btn').forEach(b => b.classList.remove('open'));
+      }
+
+      async function marcarNotificacoesComoLidas() {
+        const button = document.getElementById('notificationBtn');
+        if (!button || !button.classList.contains('has-unread')) return;
+        const token = /*[[${csrfTokenHeader}]]*/ '';
+        try {
+          const response = await fetch('/perfil/notificacoes/marcar-lidas', {
+            method: 'POST',
+            headers: {
+              'X-CSRF-TOKEN': token,
+              'X-Requested-With': 'XMLHttpRequest'
+            }
+          });
+          if (!response.ok) return;
+          button.classList.remove('has-unread');
+          const badge = button.querySelector('.notification-badge');
+          if (badge) badge.remove();
+        } catch (error) {
+          console.error('Não foi possível marcar as notificações como lidas.', error);
+        }
       }
     });
 

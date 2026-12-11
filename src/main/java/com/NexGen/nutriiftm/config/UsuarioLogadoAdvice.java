@@ -1,12 +1,16 @@
 package com.NexGen.nutriiftm.config;
 
+import com.NexGen.nutriiftm.model.Notificacao;
 import com.NexGen.nutriiftm.model.Usuario;
+import com.NexGen.nutriiftm.repository.NotificacaoRepository;
 import com.NexGen.nutriiftm.repository.UsuarioRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
+
+import java.util.List;
 
 /**
  * Deixa o atributo "usuarioLogado" disponível em TODO template Thymeleaf,
@@ -22,6 +26,8 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 public class UsuarioLogadoAdvice {
 
     private final UsuarioRepository usuarioRepository;
+    private final NotificacaoRepository notificacaoRepository;
+    private final CsrfTokenService csrfTokenService;
 
     @ModelAttribute("usuarioLogado")
     public Usuario usuarioLogado(HttpServletRequest request) {
@@ -34,5 +40,30 @@ public class UsuarioLogadoAdvice {
             return null;
         }
         return usuarioRepository.findByFirebaseUid(uid).orElse(null);
+    }
+
+    @ModelAttribute("notificacoesHeader")
+    public List<Notificacao> notificacoesHeader(HttpServletRequest request) {
+        Usuario usuario = usuarioLogado(request);
+        if (usuario == null) {
+            return List.of();
+        }
+        return notificacaoRepository.findTop5ByDestinatarioUsuCodigoOrderByCriadaEmDesc(
+                usuario.getUsuCodigo());
+    }
+
+    @ModelAttribute("notificacoesNaoLidasHeader")
+    public long notificacoesNaoLidasHeader(HttpServletRequest request) {
+        Usuario usuario = usuarioLogado(request);
+        return usuario == null
+                ? 0L
+                : notificacaoRepository.countByDestinatarioUsuCodigoAndLidaFalse(
+                        usuario.getUsuCodigo());
+    }
+
+    @ModelAttribute("csrfTokenHeader")
+    public String csrfTokenHeader(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        return session == null ? "" : csrfTokenService.tokenFor(session);
     }
 }

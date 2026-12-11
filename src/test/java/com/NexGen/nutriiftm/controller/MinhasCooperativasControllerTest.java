@@ -10,15 +10,20 @@ import static org.mockito.Mockito.when;
 import com.NexGen.nutriiftm.config.CsrfTokenService;
 import com.NexGen.nutriiftm.config.FirebaseWebConfig.FirebaseWeb;
 import com.NexGen.nutriiftm.model.Cooperativa;
+import com.NexGen.nutriiftm.model.CooperativaDocumento;
+import com.NexGen.nutriiftm.model.CooperativaEvento;
 import com.NexGen.nutriiftm.model.CooperativaMensagem;
 import com.NexGen.nutriiftm.model.Notificacao;
 import com.NexGen.nutriiftm.model.Usuario;
 import com.NexGen.nutriiftm.repository.CooperativaMensagemRepository;
+import com.NexGen.nutriiftm.repository.CooperativaDocumentoRepository;
+import com.NexGen.nutriiftm.repository.CooperativaEventoRepository;
 import com.NexGen.nutriiftm.repository.CooperativaRepository;
 import com.NexGen.nutriiftm.repository.NotificacaoRepository;
 import com.NexGen.nutriiftm.repository.TabelaNutricionalRepository;
 import com.NexGen.nutriiftm.repository.UsuarioRepository;
 import com.NexGen.nutriiftm.service.OpenCnpjService;
+import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,11 +31,14 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.ui.ExtendedModelMap;
 import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 
 class MinhasCooperativasControllerTest {
 
     private CooperativaRepository cooperativaRepository;
+    private CooperativaEventoRepository eventoRepository;
+    private CooperativaDocumentoRepository documentoRepository;
     private CooperativaMensagemRepository mensagemRepository;
     private NotificacaoRepository notificacaoRepository;
     private UsuarioRepository usuarioRepository;
@@ -39,11 +47,15 @@ class MinhasCooperativasControllerTest {
     @BeforeEach
     void configurar() {
         cooperativaRepository = mock(CooperativaRepository.class);
+        eventoRepository = mock(CooperativaEventoRepository.class);
+        documentoRepository = mock(CooperativaDocumentoRepository.class);
         mensagemRepository = mock(CooperativaMensagemRepository.class);
         notificacaoRepository = mock(NotificacaoRepository.class);
         usuarioRepository = mock(UsuarioRepository.class);
         controller = new MinhasCooperativasController(
                 cooperativaRepository,
+                eventoRepository,
+                documentoRepository,
                 mensagemRepository,
                 mock(TabelaNutricionalRepository.class),
                 notificacaoRepository,
@@ -93,6 +105,94 @@ class MinhasCooperativasControllerTest {
     }
 
     @Test
+    void administradorNaoPodeEnviarAtividadeParaSiMesmo() {
+        Usuario administrador = usuario(1L, "admin-uid", "Administrador");
+        Cooperativa cooperativa = cooperativa(administrador);
+        MockHttpServletRequest request = request(administrador.getFirebaseUid());
+        RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
+
+        when(usuarioRepository.findByFirebaseUid(administrador.getFirebaseUid()))
+                .thenReturn(Optional.of(administrador));
+        when(cooperativaRepository.findByCooCodigoAndDono_FirebaseUid(10L, administrador.getFirebaseUid()))
+                .thenReturn(Optional.of(cooperativa));
+
+        String resultado = controller.enviarAtividade(
+                10L,
+                administrador.getUsuCodigo(),
+                "Atividade para mim.",
+                request,
+                redirectAttributes);
+
+        verify(mensagemRepository, never()).save(any(CooperativaMensagem.class));
+        verify(notificacaoRepository, never()).save(any(Notificacao.class));
+        assertEquals(
+                "redirect:/minhas-cooperativas/10#participantes",
+                resultado);
+        assertEquals(
+                "O administrador não pode enviar atividade para si mesmo.",
+                redirectAttributes.getFlashAttributes().get("participantesErro"));
+    }
+
+    @Test
+    void administradorPodeRegistrarEvento() {
+        Usuario administrador = usuario(1L, "admin-uid", "Administrador");
+        Cooperativa cooperativa = cooperativa(administrador);
+        MockHttpServletRequest request = request(administrador.getFirebaseUid());
+        RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
+        LocalDateTime dataHora = LocalDateTime.now().plusDays(2);
+
+        when(usuarioRepository.findByFirebaseUid(administrador.getFirebaseUid()))
+                .thenReturn(Optional.of(administrador));
+        when(cooperativaRepository.findByCooCodigoAndDono_FirebaseUid(10L, administrador.getFirebaseUid()))
+                .thenReturn(Optional.of(cooperativa));
+
+        String resultado = controller.criarEvento(
+                10L,
+                "Reunião mensal",
+                "Planejamento da safra.",
+                dataHora,
+                request,
+                redirectAttributes);
+
+        ArgumentCaptor<CooperativaEvento> eventoCaptor =
+                ArgumentCaptor.forClass(CooperativaEvento.class);
+        verify(eventoRepository).save(eventoCaptor.capture());
+        assertEquals("redirect:/minhas-cooperativas/10#agenda", resultado);
+        assertEquals("Reunião mensal", eventoCaptor.getValue().getTitulo());
+        assertEquals(dataHora, eventoCaptor.getValue().getDataHora());
+        assertEquals(administrador, eventoCaptor.getValue().getCriadoPor());
+    }
+
+    @Test
+    void administradorPodeAdicionarDocumento() {
+        Usuario administrador = usuario(1L, "admin-uid", "Administrador");
+        Cooperativa cooperativa = cooperativa(administrador);
+        MockHttpServletRequest request = request(administrador.getFirebaseUid());
+        RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
+
+        when(usuarioRepository.findByFirebaseUid(administrador.getFirebaseUid()))
+                .thenReturn(Optional.of(administrador));
+        when(cooperativaRepository.findByCooCodigoAndDono_FirebaseUid(10L, administrador.getFirebaseUid()))
+                .thenReturn(Optional.of(cooperativa));
+
+        String resultado = controller.adicionarDocumento(
+                10L,
+                "Estatuto",
+                "https://example.com/estatuto.pdf",
+                "Documento oficial.",
+                request,
+                redirectAttributes);
+
+        ArgumentCaptor<CooperativaDocumento> documentoCaptor =
+                ArgumentCaptor.forClass(CooperativaDocumento.class);
+        verify(documentoRepository).save(documentoCaptor.capture());
+        assertEquals("redirect:/minhas-cooperativas/10#documentos", resultado);
+        assertEquals("Estatuto", documentoCaptor.getValue().getNome());
+        assertEquals("https://example.com/estatuto.pdf", documentoCaptor.getValue().getUrl());
+        assertEquals(administrador, documentoCaptor.getValue().getAdicionadoPor());
+    }
+
+    @Test
     void administradorPodeExcluirACooperativa() {
         Usuario administrador = usuario(1L, "admin-uid", "Administrador");
         Cooperativa cooperativa = cooperativa(administrador);
@@ -125,6 +225,33 @@ class MinhasCooperativasControllerTest {
 
         verify(cooperativaRepository, never()).delete(any(Cooperativa.class));
         assertEquals("redirect:/minhas-cooperativas", resultado);
+    }
+
+    @Test
+    void acessarIncluiAdministradorNosParticipantesSemDuplicar() {
+        Usuario administrador = usuario(1L, "admin-uid", "Administrador");
+        Usuario participante = usuario(2L, "participante-uid", "Adelson");
+        Cooperativa cooperativa = cooperativa(administrador, administrador, participante);
+        MockHttpServletRequest request = request(administrador.getFirebaseUid());
+        ExtendedModelMap model = new ExtendedModelMap();
+
+        when(usuarioRepository.findByFirebaseUid(administrador.getFirebaseUid()))
+                .thenReturn(Optional.of(administrador));
+        when(cooperativaRepository.findVisivelParaUsuario(10L, administrador.getUsuCodigo()))
+                .thenReturn(Optional.of(cooperativa));
+        when(mensagemRepository.findVisiveisParaUsuario(10L, administrador.getUsuCodigo()))
+                .thenReturn(java.util.List.of());
+        when(usuarioRepository.findIdsSeguidosPorUsuario(administrador.getUsuCodigo()))
+                .thenReturn(java.util.List.of());
+
+        String resultado = controller.acessar(10L, request, model, new RedirectAttributesModelMap());
+
+        @SuppressWarnings("unchecked")
+        java.util.List<Usuario> participantes =
+                (java.util.List<Usuario>) model.get("participantes");
+        assertEquals("cooperativa", resultado);
+        assertEquals(2, participantes.size());
+        assertEquals(Set.of(administrador, participante), Set.copyOf(participantes));
     }
 
     private MockHttpServletRequest request(String uid) {

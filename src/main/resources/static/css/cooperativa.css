@@ -524,12 +524,26 @@
 }
 
 .coops-detail-nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   padding: 11px 14px;
   border-radius: 8px;
   color: var(--coop-green);
   font-size: 20px;
   font-weight: 700;
   text-decoration: none;
+}
+
+.coops-detail-nav svg {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
 }
 
 .coops-detail-nav a:hover,
@@ -560,8 +574,11 @@
 }
 
 .coops-message-form {
+  box-sizing: border-box;
   display: grid;
+  min-width: 0;
   gap: 8px;
+  width: 100%;
   max-width: 760px;
   margin-bottom: 24px;
   padding: 18px;
@@ -578,7 +595,10 @@
 
 .coops-message-form textarea,
 .coops-activity-form textarea {
+  box-sizing: border-box;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   resize: vertical;
   padding: 10px 12px;
   border: 1px solid #dfe7d9;
@@ -778,6 +798,7 @@
 
 .coops-activity-form {
   display: grid;
+  min-width: 0;
   gap: 7px;
 }
 
@@ -805,6 +826,113 @@
 .coops-activities h3 {
   margin: 0;
   font-size: 18px;
+}
+
+.coops-management-form {
+  display: grid;
+  max-width: 760px;
+  gap: 8px;
+  margin-bottom: 24px;
+  padding: 18px;
+  border: 1px solid #e1e8dc;
+  border-radius: 12px;
+  background: #f8faf6;
+}
+
+.coops-management-form label {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.coops-management-form input,
+.coops-management-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #dfe7d9;
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+
+.coops-management-form textarea {
+  resize: vertical;
+}
+
+.coops-management-form button {
+  justify-self: start;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--coop-green);
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.coops-card-list {
+  display: grid;
+  gap: 12px;
+}
+
+.coops-resource-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 16px;
+  border: 1px solid #e5e9e2;
+  border-radius: 12px;
+}
+
+.coops-resource-card time {
+  color: #777;
+  font-size: 12px;
+}
+
+.coops-resource-card h3 {
+  margin: 4px 0;
+  font-size: 16px;
+}
+
+.coops-resource-card p {
+  margin: 0;
+  color: #777;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.coops-resource-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.coops-resource-actions a,
+.coops-remove-button {
+  padding: 7px 10px;
+  border: 1px solid #7e9f63;
+  border-radius: 999px;
+  background: #f4f8ef;
+  color: var(--coop-green);
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.coops-remove-button {
+  border-color: #e6b9b6;
+  background: #fff6f5;
+  color: #8d2823;
 }
 
 .coops-danger-zone {
