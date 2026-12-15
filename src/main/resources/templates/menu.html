@@ -255,8 +255,16 @@
     }
     .nutri-nav .notification-btn {
       position: relative;
+      flex: 0 0 40px;
+      box-sizing: border-box;
       width: 40px;
+      min-width: 40px;
+      max-width: 40px;
       height: 40px;
+      min-height: 40px;
+      max-height: 40px;
+      margin: 0;
+      padding: 0;
       border: 1px solid rgba(61,122,34,0.18);
       border-radius: 50%;
       background: #fff;
@@ -266,6 +274,7 @@
       align-items: center;
       justify-content: center;
       transition: background .18s, border-color .18s;
+      overflow: hidden;
     }
     .nutri-nav .notification-btn.has-unread {
       background: #2d5e1a;
@@ -273,6 +282,8 @@
       color: #fff;
     }
     .nutri-nav .notification-btn svg {
+      display: block;
+      flex: 0 0 20px;
       width: 20px;
       height: 20px;
       fill: none;
