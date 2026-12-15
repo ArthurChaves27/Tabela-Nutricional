@@ -49,6 +49,13 @@
       letter-spacing: -0.01em;
     }
 
+    .nutri-nav .nav-logo-img {
+      height: 56px;      /* altura fixa */
+      width: auto;       /* largura proporcional, sem distorcer */
+      object-fit: contain;
+      display: block;
+    }
+
     /* CENTRO */
     .nutri-nav .nav-center {
       display: flex;
@@ -247,7 +254,6 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-
     .nutri-nav .nav-actions {
       display: flex;
       align-items: center;
@@ -352,16 +358,36 @@
       text-align: center;
       text-decoration: none;
     }
+
+    /* Blindagem: impede que o CSS da página altere os links do dropdown */
+    .nutri-nav .dropdown-menu a,
+    .nutri-nav .dropdown-menu a:visited {
+      font-family: 'Inter', sans-serif !important;
+      font-size: 14px !important;
+      font-style: normal !important;
+      letter-spacing: normal !important;
+      text-transform: none !important;
+      text-shadow: none !important;
+      opacity: 1 !important;
+    }
+    .nutri-nav .dropdown-menu .dropdown-item,
+    .nutri-nav .dropdown-menu .dropdown-item-user {
+      color: #1A1512 !important;
+      font-weight: 500 !important;
+    }
+    .nutri-nav .dropdown-menu .dropdown-item-logout {
+      color: #c0392b !important;
+      font-weight: 600 !important;
+    }
   </style>
 
   <nav class="nutri-nav">
 
     <!-- ── LOGO ── -->
     <a th:href="@{/}" class="nav-logo">
-      <img th:src="@{/images/logo.png}" src="/images/logo.png" alt="IFTM Nutri"/>
+      <img class="nav-logo-img" th:src="@{/images/logo.png}" alt="IFTM Nutri"/>
       <span class="nav-logo-text">IFTM Nutri</span>
     </a>
-
     <!-- ── CENTRO ── -->
     <div class="nav-center">
 
@@ -426,6 +452,7 @@
         <button type="button"
                 class="notification-btn"
                 th:classappend="${notificacoesNaoLidasHeader > 0 ? 'has-unread' : ''}"
+                th:attr="data-csrf=${csrfTokenHeader}"
                 id="notificationBtn"
                 aria-label="Notificações"
                 aria-expanded="false"
@@ -483,7 +510,7 @@
           Painel Admin
         </a>
 
-        <a th:href="@{/tabela}" class="dropdown-item-user">
+        <a th:href="@{/perfil#rotulos}" class="dropdown-item-user">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
                stroke="#555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="3" width="18" height="18" rx="2"/>
@@ -552,33 +579,32 @@
       }
     }
 
+    async function marcarNotificacoesComoLidas() {
+      const button = document.getElementById('notificationBtn');
+      if (!button || !button.classList.contains('has-unread')) return;
+      try {
+        const response = await fetch('/perfil/notificacoes/marcar-lidas', {
+          method: 'POST',
+          headers: {
+            'X-CSRF-TOKEN': button.dataset.csrf || '',
+            'X-Requested-With': 'XMLHttpRequest'
+          }
+        });
+        if (!response.ok) return;
+        button.classList.remove('has-unread');
+        const badge = button.querySelector('.notification-badge');
+        if (badge) badge.remove();
+      } catch (error) {
+        console.error('Não foi possível marcar as notificações como lidas.', error);
+      }
+    }
+
     // Fecha ao clicar fora
     document.addEventListener('click', function(e) {
       if (!e.target.closest('#manageWrap') && !e.target.closest('#userWrap')
           && !e.target.closest('#notificationWrap')) {
         document.querySelectorAll('.nutri-nav .dropdown-menu').forEach(m => m.classList.remove('open'));
         document.querySelectorAll('.nutri-nav .manage-btn').forEach(b => b.classList.remove('open'));
-      }
-
-      async function marcarNotificacoesComoLidas() {
-        const button = document.getElementById('notificationBtn');
-        if (!button || !button.classList.contains('has-unread')) return;
-        const token = /*[[${csrfTokenHeader}]]*/ '';
-        try {
-          const response = await fetch('/perfil/notificacoes/marcar-lidas', {
-            method: 'POST',
-            headers: {
-              'X-CSRF-TOKEN': token,
-              'X-Requested-With': 'XMLHttpRequest'
-            }
-          });
-          if (!response.ok) return;
-          button.classList.remove('has-unread');
-          const badge = button.querySelector('.notification-badge');
-          if (badge) badge.remove();
-        } catch (error) {
-          console.error('Não foi possível marcar as notificações como lidas.', error);
-        }
       }
     });
 

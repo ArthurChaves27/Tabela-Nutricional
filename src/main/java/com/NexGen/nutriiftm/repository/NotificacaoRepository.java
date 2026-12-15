@@ -23,5 +23,5 @@ public interface NotificacaoRepository extends JpaRepository<Notificacao, Long> 
 
     Optional<Notificacao> findByNotCodigoAndDestinatarioUsuCodigo(Long codigo, Long destinatarioId);
 
-    List<Notificacao> findAllByDestinatarioUsuCodigoAndLidaFalse(Long destinatarioId);
+    List<Notificacao> findAllByDestinatarioUsuCodigoAndLidaFalse(Long destinatarioId);   
 }
