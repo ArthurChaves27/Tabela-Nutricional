@@ -24,5 +24,12 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     @Query("SELECT u FROM Usuario u WHERE u.usuCodigo = :id")
     Optional<Usuario> findProfileById(@Param("id") Long id);
 
+    @Query("""
+            SELECT seguido.usuCodigo FROM Usuario usuario
+            JOIN usuario.seguindo seguido
+            WHERE usuario.usuCodigo = :usuarioId
+            """)
+    List<Long> findIdsSeguidosPorUsuario(@Param("usuarioId") Long usuarioId);
+
     Page<Usuario> findAllByUsuCodigoNotOrderByNomeAsc(Long usuCodigo, Pageable pageable);
 }

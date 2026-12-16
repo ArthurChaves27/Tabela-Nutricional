@@ -13,6 +13,9 @@ public interface NotificacaoRepository extends JpaRepository<Notificacao, Long> 
     @EntityGraph(attributePaths = {"remetente", "cooperativa"})
     List<Notificacao> findTop100ByDestinatarioUsuCodigoOrderByCriadaEmDesc(Long destinatarioId);
 
+    @EntityGraph(attributePaths = {"remetente", "cooperativa"})
+    List<Notificacao> findTop5ByDestinatarioUsuCodigoOrderByCriadaEmDesc(Long destinatarioId);
+
     long countByDestinatarioUsuCodigoAndLidaFalse(Long destinatarioId);
 
     boolean existsByDestinatarioUsuCodigoAndCooperativaCooCodigoAndTipoAndStatusConvite(

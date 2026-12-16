@@ -189,10 +189,15 @@ public class PerfilService {
     
     private String montarMensagem(Notificacao n) {
       String quem = nomeExibicao(n.getRemetente());
+      String cooperativa = n.getCooperativa() != null
+              ? n.getCooperativa().getCooNome()
+              : "(indisponível)";
       return switch (n.getTipo()) {
           case NOVO_SEGUIDOR -> quem + " começou a seguir você.";
-          case CONVITE_COOPERATIVA -> quem + " convidou você para a cooperativa "
-                  + (n.getCooperativa() != null ? n.getCooperativa().getCooNome() : "(indisponível)") + ".";
+          case CONVITE_COOPERATIVA -> quem + " convidou você para a cooperativa " + cooperativa + ".";
+          case MENSAGEM_COOPERATIVA -> quem + " enviou uma atividade em " + cooperativa + ": "
+                  + n.getMensagem();
+          case EVENTO_COOPERATIVA -> "Evento em " + cooperativa + ": " + n.getMensagem();
       };
     } 
 

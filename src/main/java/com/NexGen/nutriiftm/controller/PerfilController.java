@@ -20,6 +20,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
@@ -110,13 +111,16 @@ public class PerfilController {
     }
 
     @PostMapping("/perfil/seguir/{id}")
-    public String seguir(@PathVariable Long id, HttpServletRequest request) {
+    public String seguir(
+            @PathVariable Long id,
+            @RequestParam(required = false) String retorno,
+            HttpServletRequest request) {
         String uid = uidDaSessao(request);
         if (uid == null) {
             return "redirect:/login";
         }
         perfilService.seguir(uid, id);
-        return "redirect:/perfil";
+        return retornoSeguro(retorno, "/perfil");
     }
 
     @PostMapping("/perfil/deixar-de-seguir/{id}")
@@ -131,16 +135,23 @@ public class PerfilController {
 
     @PostMapping("/perfil/notificacoes/marcar-lidas")
     @Transactional
-    public String marcarNotificacoesComoLidas(HttpServletRequest request) {
+    public ResponseEntity<Void> marcarNotificacoesComoLidas(
+            HttpServletRequest request,
+            @RequestHeader(value = "X-Requested-With", required = false) String requestedWith) {
         Usuario usuario = usuarioDaSessao(request);
         if (usuario == null) {
-            return "redirect:/login";
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
         List<Notificacao> naoLidas =
                 notificacaoRepository.findAllByDestinatarioUsuCodigoAndLidaFalse(usuario.getUsuCodigo());
         naoLidas.forEach(notificacao -> notificacao.setLida(true));
         notificacaoRepository.saveAll(naoLidas);
-        return "redirect:/perfil?aba=notificacoes";
+        if ("XMLHttpRequest".equals(requestedWith)) {
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.status(HttpStatus.FOUND)
+                .header("Location", "/perfil?aba=notificacoes")
+                .build();
     }
 
     @PostMapping("/perfil/notificacoes/{id}/responder")
@@ -221,5 +232,12 @@ public class PerfilController {
         model.addAttribute("notificacoes", v.notificacoes());
         model.addAttribute("notificacoesNaoLidas", v.notificacoesNaoLidas());
         return "perfil";
+    }
+
+    private String retornoSeguro(String retorno, String padrao) {
+        if (retorno != null && retorno.matches("^/minhas-cooperativas/[0-9]+#participantes$")) {
+            return "redirect:" + retorno;
+        }
+        return "redirect:" + padrao;
     }
 }

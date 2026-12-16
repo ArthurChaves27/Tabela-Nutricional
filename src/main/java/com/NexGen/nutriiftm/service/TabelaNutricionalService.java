@@ -40,6 +40,10 @@ public class TabelaNutricionalService {
         return repo.findByUsuarioComElementos(usuCodigo);
     }
 
+    public List<TabelaNutricional> listarPorCooperativa(Long cooperativaId) {
+        return repo.findByCooperativaComElementos(cooperativaId);
+    }
+
     public TabelaNutricional buscarPorId(Long id) {
         return repo.findByIdComElementos(id).orElseThrow();
     }
